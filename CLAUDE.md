@@ -33,25 +33,33 @@ shortcut/
 - Breakpoints: `1240px` (clocks in two rows), `900px` (stacked header), `480px` (phone)
 
 ### HTML
-- `<header>`: Barcelona time and date, search box, countdown to 18:00, size and theme buttons, and a row of 8 clocks ordered west to east. Each clock declares its time zone in `data-zone`; the green dot means office hours there (Mon-Fri, 9 to 18)
+- `<header>`: Barcelona time and date, search box, countdown to 18:00, size and theme buttons, and a row of 8 clocks ordered west to east. Each clock declares its time zone in `data-zone`; the green dot means office hours there (Mon-Fri, 9 to 18) and the orange one a holiday. The meeting planner and the holiday notice go below
 - `<main>`: one `<section class="group">` per group (Trabajo, Sistemas, Datos e IA, Personal)
 
 ### JavaScript
 
 | Function | Purpose |
 |---|---|
-| `toggleTheme()` | Switches dark/light, persists to `localStorage` |
-| `adjustCardSize(change)` | Resizes cards ±10px (clamped 60-180px), persists to `localStorage` |
-| `updateTimes()` | Updates the date and all clocks every second |
+| `toggleTheme()` / `applyTheme()` | Cycles automatic (system), light and dark theme |
+| `adjustCardSize(change)` | Resizes cards ±10px (clamped 60-180px) |
+| `togglePlanner()` / `updatePlan()` | Meeting planner: the clocks show a chosen day and time |
+| `copyMeeting()` | Copies the planned time in every office as text |
+| `holidaysOf(zone, year)` | Holidays of a country or city, computed from rules |
 | `updateCountdown()` | Countdown to 18:00, warning style under 30 min |
-| `filterCards()` | Filters by name, title and URL, and marks the card that Enter opens |
-| `clearSearch()` | Empties the search box and shows all cards |
-| `showCompanyLinks()` | Draws the imported company cards |
-| `removeCompanyLinks()` | Deletes them from this browser |
+| `filterCards()` / `searchGoogle()` | Filters the cards; with no match, searches Google |
+| `loadLinks()` / `saveLinks()` / `showLinks()` | Reads, stores and draws the cards |
+| `openEditor()` | Dialog to add, change, move or delete a link |
+| `downloadLinks()` / `parseLinks()` | Exports and imports the JSON file |
+
+### Holidays
+- `HOLIDAYS` has one entry per country (key: time zone) and `LOCAL_HOLIDAYS` one for Barcelona and one for Madrid. Barcelona's local holidays count as closed office; Madrid's are only shown
+- **Every autumn**, when the BOE publishes next year's calendar, check Barcelona and Madrid. Madrid's yearly changes go in the table by year inside `LOCAL_HOLIDAYS.Madrid`
+- `CHINESE_NEW_YEAR` is a fixed table up to 2035
+- Not included: Eid in the Philippines and Argentine bridge days or moves by decree (announced every year)
 
 **State persistence:** `localStorage` stores `theme`, `cardSize` and `companyLinks`.
 
-**Keyboard:** typing anywhere or `Ctrl+Space` focuses the search, `Enter` opens the marked card, `Esc` clears.
+**Keyboard:** typing anywhere or `Ctrl+Space` focuses the search, `Enter` opens the marked card (or searches Google if there is none), `Ctrl+Enter` or `Cmd+Enter` always searches Google, `Esc` clears. It is used on both Mac and Windows.
 
 ---
 
@@ -78,6 +86,8 @@ This repository and its page are public. **Never commit company addresses** (int
 ```
 
 `kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` and `wide` (detailed drawings in a `tile`) are optional. Image logos go in `icon` as a `data:` URI.
+
+After the first edit in the page the links are stored and downloaded as `{ "version": 2, "links": [...] }`: the full ordered list, public links included, so new public cards in `index.html` no longer appear in that browser. Both formats can be imported.
 
 Production and staging links carry `<small class="tag pro">PRO</small>` or `<small class="tag stg">STG</small>`.
 
