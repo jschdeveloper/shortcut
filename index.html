@@ -6,7 +6,8 @@
   <title>Shortcuts</title>
   <script>
     // Antes de pintar, para que no parpadee el tema ni el tamaño
-    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.dataset.theme = localStorage.getItem('theme') ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     if (localStorage.getItem('cardSize')) {
       document.documentElement.style.setProperty('--card-size', localStorage.getItem('cardSize') + 'px');
     }
@@ -23,6 +24,7 @@
       --accent: #ffb454;
       --open: #4cc38a;
       --stg: #c98be8;
+      --danger: #ff7b7b;
       color-scheme: dark;
     }
 
@@ -36,6 +38,7 @@
       --accent: #a85b00;
       --open: #15803d;
       --stg: #8a3fb0;
+      --danger: #b42318;
       color-scheme: light;
     }
 
@@ -189,6 +192,15 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .clock small {
+      color: var(--accent);
+      font-size: 12px;
+    }
+
+    .clock small:empty {
+      display: none;
+    }
+
     .clock::after {
       content: '';
       width: 7px;
@@ -206,24 +218,29 @@
     }
 
     /* Accesos */
-    .group {
-      display: grid;
-      grid-template-columns: 96px 1fr;
-      gap: 16px;
-      margin-bottom: 24px;
+    /* Cada grupo ocupa lo que necesita, así los cortos comparten fila */
+    main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px 40px;
     }
 
     .group h2 {
-      padding-top: 6px;
+      margin-bottom: 8px;
       color: var(--muted);
       font-size: 15px;
       font-weight: 600;
     }
 
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(var(--card-size), 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    .grid .card,
+    .grid .add {
+      width: var(--card-size);
     }
 
     .card {
@@ -326,27 +343,13 @@
     }
 
     .empty {
+      width: 100%;
       padding: 32px 0;
       color: var(--muted);
       text-align: center;
     }
 
-    /* Accesos de empresa: solo se guardan en este navegador */
-    .company {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 16px;
-      margin-top: 32px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .company span:empty {
-      display: none;
-    }
-
-    .company button {
+    .link {
       padding: 6px 0;
       border: 0;
       background: none;
@@ -357,12 +360,264 @@
       cursor: pointer;
     }
 
+    .manage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .manage span:empty {
+      display: none;
+    }
+
+    /* Planificador de reuniones */
+    .plan {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 28px;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .planner {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+    }
+
+    .planner strong {
+      color: var(--accent);
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .holidays {
+      color: var(--accent);
+    }
+
+    .holidays:empty {
+      display: none;
+    }
+
+    .planner:not([hidden]) + .holidays {
+      flex-basis: 100%;
+    }
+
+    .clock.holiday::after {
+      background: var(--accent);
+    }
+
+    .plan-slider {
+      flex: 1 1 320px;
+    }
+
+    .plan-slider input {
+      display: block;
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .plan-bar {
+      display: flex;
+      height: 8px;
+      margin: 4px 0;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--surface);
+    }
+
+    .plan-bar i {
+      flex: 1;
+      background: var(--open);
+    }
+
+    .plan-hours {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .planner input[type="date"],
+    #editor input,
+    #editor select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+    }
+
+    /* Edición */
+    .editing .card {
+      border: 1px dashed var(--line);
+      cursor: grab;
+    }
+
+    .add {
+      height: var(--card-size);
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 26px;
+      cursor: pointer;
+    }
+
+    .add:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .drop {
+      box-shadow: -4px 0 0 var(--accent);
+    }
+
+    #editor {
+      width: min(600px, calc(100vw - 24px));
+      margin: auto;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #editor::backdrop {
+      background: rgb(0 0 0 / 0.55);
+    }
+
+    #editor h2 {
+      margin-bottom: 16px;
+      font-size: 20px;
+    }
+
+    .editor-body {
+      display: flex;
+      gap: 24px;
+    }
+
+    .fields {
+      display: grid;
+      flex: 1;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .fields label {
+      display: grid;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .fields input,
+    .fields select {
+      width: 100%;
+      font-size: 15px;
+    }
+
+    #editor input[type="file"] {
+      padding: 7px 10px;
+    }
+
+    #editor input[type="color"] {
+      padding: 4px;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .side {
+      --card-size: 110px;
+      width: 110px;
+      padding-top: 22px;
+    }
+
+    .side .card {
+      pointer-events: none;
+    }
+
+    #moveButtons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #editor button {
+      height: 38px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #editor button:hover {
+      background: var(--surface-hover);
+    }
+
+    #editor .primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    #editor .danger {
+      margin-right: auto;
+      color: var(--danger);
+    }
+
+    .error {
+      min-height: 20px;
+      margin: 12px 0;
+      color: var(--danger);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
     [hidden] {
       display: none !important;
     }
 
     /* Los ocho relojes ya no caben en una línea: dos filas alineadas */
     @media (max-width: 1240px) {
+      .plan {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .plan > .link {
+        align-self: flex-start;
+      }
+
+      .planner {
+        width: 100%;
+      }
+
       .clocks {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -407,12 +662,39 @@
       }
 
       .group {
-        grid-template-columns: 1fr;
-        gap: 8px;
+        width: 100%;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(var(--card-size), 1fr));
+      }
+
+      .grid .card,
+      .grid .add {
+        width: auto;
       }
     }
 
     @media (max-width: 480px) {
+      .editor-body {
+        flex-direction: column-reverse;
+        gap: 12px;
+      }
+
+      .side {
+        --card-size: 84px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: auto;
+        padding: 0;
+      }
+
+      .side .card {
+        width: 84px;
+      }
+
       .controls .size {
         display: none;
       }
@@ -444,7 +726,7 @@
         <p><span id="now-date"></span> · Barcelona</p>
       </div>
       <form class="search" id="searchForm" role="search">
-        <input type="search" id="searchInput" placeholder="Escribe para buscar y pulsa Enter" aria-label="Buscar un acceso" autocomplete="off">
+        <input type="search" id="searchInput" placeholder="Busca un acceso o en Google" aria-label="Buscar un acceso o en Google" title="Enter abre el acceso marcado. Ctrl + Enter (Cmd + Enter en Mac) busca en Google" autocomplete="off">
       </form>
       <div class="right">
         <div class="leave" id="leave">
@@ -454,20 +736,35 @@
         <div class="controls">
           <button class="size" type="button" onclick="adjustCardSize(-10)" aria-label="Accesos más pequeños" title="Más pequeños">−</button>
           <button class="size" type="button" onclick="adjustCardSize(10)" aria-label="Accesos más grandes" title="Más grandes">+</button>
-          <button type="button" onclick="toggleTheme()" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro">◐</button>
+          <button type="button" id="themeButton" onclick="toggleTheme()"></button>
         </div>
       </div>
     </div>
     <ul class="clocks">
-      <li class="clock" data-zone="America/Mexico_City"><img src="https://flagcdn.com/w40/mx.png" alt=""><span>México</span><time></time></li>
-      <li class="clock" data-zone="America/Santiago"><img src="https://flagcdn.com/w40/cl.png" alt=""><span>Chile</span><time></time></li>
-      <li class="clock" data-zone="America/Argentina/Buenos_Aires"><img src="https://flagcdn.com/w40/ar.png" alt=""><span>Argentina</span><time></time></li>
-      <li class="clock" data-zone="Europe/Lisbon"><img src="https://flagcdn.com/w40/pt.png" alt=""><span>Portugal</span><time></time></li>
-      <li class="clock" data-zone="Europe/Paris"><img src="https://flagcdn.com/w40/fr.png" alt=""><span>Francia</span><time></time></li>
-      <li class="clock" data-zone="Europe/Rome"><img src="https://flagcdn.com/w40/it.png" alt=""><span>Italia</span><time></time></li>
-      <li class="clock" data-zone="Europe/Warsaw"><img src="https://flagcdn.com/w40/pl.png" alt=""><span>Polonia</span><time></time></li>
-      <li class="clock" data-zone="Asia/Manila"><img src="https://flagcdn.com/w40/ph.png" alt=""><span>Filipinas</span><time></time></li>
+      <li class="clock" data-zone="America/Mexico_City"><img src="https://flagcdn.com/w40/mx.png" alt=""><span>México</span><time></time><small></small></li>
+      <li class="clock" data-zone="America/Santiago"><img src="https://flagcdn.com/w40/cl.png" alt=""><span>Chile</span><time></time><small></small></li>
+      <li class="clock" data-zone="America/Argentina/Buenos_Aires"><img src="https://flagcdn.com/w40/ar.png" alt=""><span>Argentina</span><time></time><small></small></li>
+      <li class="clock" data-zone="Europe/Lisbon"><img src="https://flagcdn.com/w40/pt.png" alt=""><span>Portugal</span><time></time><small></small></li>
+      <li class="clock" data-zone="Europe/Paris"><img src="https://flagcdn.com/w40/fr.png" alt=""><span>Francia</span><time></time><small></small></li>
+      <li class="clock" data-zone="Europe/Rome"><img src="https://flagcdn.com/w40/it.png" alt=""><span>Italia</span><time></time><small></small></li>
+      <li class="clock" data-zone="Europe/Warsaw"><img src="https://flagcdn.com/w40/pl.png" alt=""><span>Polonia</span><time></time><small></small></li>
+      <li class="clock" data-zone="Asia/Manila"><img src="https://flagcdn.com/w40/ph.png" alt=""><span>Filipinas</span><time></time><small></small></li>
     </ul>
+    <div class="plan">
+      <button type="button" class="link" id="planButton" aria-expanded="false" aria-controls="planner" onclick="togglePlanner()">Planificar reunión</button>
+      <div class="planner" id="planner" hidden>
+        <p><strong id="planResult"></strong> en Barcelona</p>
+        <div class="plan-slider">
+          <input type="range" id="planTime" min="0" max="47" aria-label="Hora de la reunión en Barcelona">
+          <div class="plan-bar" id="planBar" aria-hidden="true"></div>
+          <div class="plan-hours" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+        </div>
+        <input type="date" id="planDay" aria-label="Día de la reunión">
+        <span id="planOpen" role="status"></span>
+        <button type="button" class="link" id="planCopy" onclick="copyMeeting()">Copiar hora</button>
+      </div>
+      <p class="holidays" id="holidays" role="status"></p>
+    </div>
   </header>
 
   <main>
@@ -506,27 +803,92 @@
         <a class="card" target="_blank" rel="noopener" href="https://onedrive.live.com/" title="Almacenamiento en la nube" style="--brand: #2b88d8"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftonedrive.svg)"></span><span class="name">OneDrive</span></a>
       </div>
     </section>
-    <p class="empty" id="empty" hidden></p>
+    <p class="empty" id="empty" hidden><span id="emptyText"></span> <button type="button" class="link" onclick="searchGoogle()">Buscar en Google</button> o pulsa Enter.</p>
   </main>
 
-  <footer class="company">
-    <span id="companyStatus" role="status"></span>
-    <button type="button" id="companyImport" onclick="document.getElementById('companyFile').click()"></button>
-    <button type="button" id="companyRemove" onclick="removeCompanyLinks()">Quitar</button>
-    <input type="file" id="companyFile" accept=".json,application/json" hidden>
+  <footer class="manage">
+    <span id="status" role="status"></span>
+    <button type="button" class="link" id="editButton" onclick="toggleEditing()"></button>
+    <button type="button" class="link" id="downloadButton" onclick="downloadLinks()">Descargar archivo</button>
+    <button type="button" class="link" id="importButton" onclick="document.getElementById('linksFile').click()"></button>
+    <button type="button" class="link" id="resetButton" onclick="resetLinks()">Quitar</button>
+    <input type="file" id="linksFile" accept=".json,application/json" hidden>
   </footer>
+
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="editorForm" novalidate>
+      <h2 id="editorTitle"></h2>
+      <div class="editor-body">
+        <div class="fields">
+          <label>Nombre <input name="name" maxlength="30" autocomplete="off"></label>
+          <label>Dirección <input name="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false"></label>
+          <label>Descripción, para el buscador <input name="title" autocomplete="off"></label>
+          <div class="pair">
+            <label>Grupo <select name="group"></select></label>
+            <label>Etiqueta <select name="tag"><option value="">Ninguna</option><option>PRO</option><option>STG</option></select></label>
+          </div>
+          <div class="pair">
+            <label>Icono
+              <select name="icon">
+                <option value="keep">El actual</option>
+                <option value="letter">Inicial</option>
+                <option value="brand">Logo de una marca</option>
+                <option value="image">Una imagen</option>
+              </select>
+            </label>
+            <label>Color <input type="color" name="color"></label>
+          </div>
+          <label id="brandField">Nombre de la marca <input name="brand" placeholder="Por ejemplo, slack" autocomplete="off" spellcheck="false"></label>
+          <label id="imageField">Imagen <input type="file" name="image" accept="image/*"></label>
+        </div>
+        <div class="side">
+          <div id="editorPreview"></div>
+          <div id="moveButtons">
+            <button type="button" onclick="shiftLink(-1)" aria-label="Mover a la izquierda" title="Mover a la izquierda">←</button>
+            <button type="button" onclick="shiftLink(1)" aria-label="Mover a la derecha" title="Mover a la derecha">→</button>
+          </div>
+        </div>
+      </div>
+      <p class="error" id="editorError" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="danger" id="deleteButton" onclick="deleteLink()">Eliminar</button>
+        <button type="button" onclick="editor.close()">Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     const root = document.documentElement;
     const input = document.getElementById('searchInput');
-    let cards = [];
     const pad = n => String(n).padStart(2, '0');
+    const $ = id => document.getElementById(id);
+
+    /* ---------- Tema y tamaño ---------- */
+
+    // Automático (sigue al sistema), claro y oscuro
+    const THEMES = { auto: ['◐\uFE0E', 'automático'], light: ['☀\uFE0E', 'claro'], dark: ['☾\uFE0E', 'oscuro'] };
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      const mode = localStorage.getItem('theme') || 'auto';
+      root.dataset.theme = mode === 'auto' ? (systemDark.matches ? 'dark' : 'light') : mode;
+      const [icon, name] = THEMES[mode];
+      $('themeButton').textContent = icon;
+      $('themeButton').title = `Tema ${name}. Pulsa para cambiar`;
+      $('themeButton').setAttribute('aria-label', `Tema ${name}. Cambiar`);
+    }
 
     function toggleTheme() {
-      const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-      root.dataset.theme = theme;
-      localStorage.setItem('theme', theme);
+      const modes = Object.keys(THEMES);
+      const next = modes[(modes.indexOf(localStorage.getItem('theme') || 'auto') + 1) % modes.length];
+      if (next === 'auto') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', next);
+      applyTheme();
     }
+
+    systemDark.addEventListener('change', applyTheme);
+    applyTheme();
 
     function adjustCardSize(change) {
       const current = parseInt(getComputedStyle(root).getPropertyValue('--card-size'));
@@ -535,27 +897,303 @@
       localStorage.setItem('cardSize', size);
     }
 
-    function timeIn(timeZone, date) {
-      return date.toLocaleTimeString('es-ES', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    /* ---------- Festivos nacionales ---------- */
+
+    // Se calculan con las reglas de cada país, sin depender de otro servicio.
+    // De los regionales y locales, solo Barcelona y Madrid. No incluye los puentes argentinos por decreto ni el Eid filipino (se anuncian cada año).
+    const DAY = 86400000;
+    const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
+    const weekdayOf = ms => new Date(ms).getUTCDay();
+
+    function easterOf(y) {
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+      const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+      const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+      const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+      return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1);
     }
 
-    function updateTimes() {
-      const now = new Date();
-      document.getElementById('now-time').textContent = timeIn('Europe/Madrid', now);
-      document.getElementById('now-date').textContent =
-        now.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' });
+    // Lunes número n del mes
+    function mondayOf(y, month, n) {
+      const first = Date.UTC(y, month - 1, 1);
+      return first + ((8 - weekdayOf(first)) % 7 + (n - 1) * 7) * DAY;
+    }
 
-      document.querySelectorAll('.clock').forEach(clock => {
-        const timeZone = clock.dataset.zone;
-        const time = timeIn(timeZone, now);
-        const day = now.toLocaleDateString('en-US', { timeZone, weekday: 'short' });
-        const hour = parseInt(time);
-        const open = !['Sat', 'Sun'].includes(day) && hour >= 9 && hour < 18;
-        clock.querySelector('time').textContent = time;
-        clock.classList.toggle('open', open);
-        clock.title = open ? 'En horario de oficina (9 a 18 h)' : 'Fuera de horario de oficina';
+    // Fechas fijas: el calendario chino del navegador falla en 2027. Ampliar antes de 2036.
+    const CHINESE_NEW_YEAR = {
+      2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03',
+      2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08'
+    };
+
+    const COMMON = { '1-1': 'Año Nuevo', '5-1': 'Día del Trabajo', '12-25': 'Navidad' };
+    const HOLIDAYS = {
+      'Europe/Madrid': (y, easter) => [{
+        '1-6': 'Reyes', '8-15': 'Asunción', '10-12': 'Fiesta Nacional', '11-1': 'Todos los Santos',
+        '12-6': 'Constitución', '12-8': 'Inmaculada'
+      }, [[easter - 2 * DAY, 'Viernes Santo']]],
+
+      'America/Mexico_City': y => [{
+        '9-16': 'Independencia', ...((y - 2024) % 6 === 0 && { '10-1': 'Cambio de Gobierno' })
+      }, [
+        [mondayOf(y, 2, 1), 'Constitución'], [mondayOf(y, 3, 3), 'Benito Juárez'], [mondayOf(y, 11, 3), 'Revolución']
+      ]],
+
+      'America/Santiago': (y, easter) => {
+        // De martes a jueves pasa al lunes anterior; el viernes, al siguiente
+        const move = ms => ms + [0, 0, -1, -2, -3, 3, 0][weekdayOf(ms)] * DAY;
+        const evangelical = Date.UTC(y, 9, 31);
+        const solstice = Date.UTC(2028, 5, 20, 16, 2) + (y - 2028) * 365.24219 * DAY;
+        const patrias = weekdayOf(Date.UTC(y, 8, 18));
+        return [{
+          '5-21': 'Glorias Navales', '7-16': 'Virgen del Carmen', '8-15': 'Asunción', '9-18': 'Fiestas Patrias',
+          '9-19': 'Glorias del Ejército', '11-1': 'Todos los Santos', '12-8': 'Inmaculada',
+          ...(weekdayOf(Date.UTC(y, 0, 2)) === 1 && { '1-2': 'Año Nuevo' }),
+          ...((patrias === 2 || patrias === 6) && { '9-17': 'Fiestas Patrias' }),
+          ...(patrias === 3 && { '9-20': 'Fiestas Patrias' })
+        }, [
+          [easter - 2 * DAY, 'Viernes Santo'], [easter - DAY, 'Sábado Santo'],
+          [solstice, 'Pueblos Indígenas'],
+          [move(Date.UTC(y, 5, 29)), 'San Pedro y San Pablo'], [move(Date.UTC(y, 9, 12)), 'Encuentro de Dos Mundos'],
+          [evangelical + ({ 2: -4, 3: 2 }[weekdayOf(evangelical)] || 0) * DAY, 'Iglesias Evangélicas']
+        ]];
+      },
+
+      'America/Argentina/Buenos_Aires': (y, easter) => {
+        // Martes y miércoles pasan al lunes anterior; jueves y viernes, al siguiente
+        const move = (month, day) => {
+          const ms = Date.UTC(y, month - 1, day);
+          return ms + [0, 0, -1, -2, 4, 3, 0][weekdayOf(ms)] * DAY;
+        };
+        return [{
+          '3-24': 'Día de la Memoria', '4-2': 'Malvinas', '5-25': 'Revolución de Mayo', '6-20': 'Belgrano',
+          '7-9': 'Independencia', '12-8': 'Inmaculada'
+        }, [
+          [easter - 48 * DAY, 'Carnaval'], [easter - 47 * DAY, 'Carnaval'], [easter - 2 * DAY, 'Viernes Santo'],
+          [move(6, 17), 'Güemes'], [move(8, 17), 'San Martín'], [move(10, 12), 'Diversidad Cultural'],
+          [move(11, 20), 'Soberanía Nacional']
+        ]];
+      },
+
+      'Europe/Lisbon': (y, easter) => [{
+        '4-25': 'Día de la Libertad', '6-10': 'Día de Portugal', '8-15': 'Asunción', '10-5': 'República',
+        '11-1': 'Todos los Santos', '12-1': 'Restauración', '12-8': 'Inmaculada'
+      }, [[easter - 2 * DAY, 'Viernes Santo'], [easter, 'Pascua'], [easter + 60 * DAY, 'Corpus Christi']]],
+
+      'Europe/Paris': (y, easter) => [{
+        '5-8': 'Victoria de 1945', '7-14': 'Fiesta Nacional', '8-15': 'Asunción', '11-1': 'Todos los Santos',
+        '11-11': 'Armisticio'
+      }, [[easter + DAY, 'Lunes de Pascua'], [easter + 39 * DAY, 'Ascensión'], [easter + 50 * DAY, 'Lunes de Pentecostés']]],
+
+      'Europe/Rome': (y, easter) => [{
+        '1-6': 'Reyes', '4-25': 'Liberación', '6-2': 'Día de la República', '8-15': 'Asunción',
+        '10-4': 'San Francisco', '11-1': 'Todos los Santos', '12-8': 'Inmaculada', '12-26': 'San Esteban'
+      }, [[easter, 'Pascua'], [easter + DAY, 'Lunes de Pascua']]],
+
+      'Europe/Warsaw': (y, easter) => [{
+        '1-6': 'Reyes', '5-3': 'Constitución', '8-15': 'Asunción', '11-1': 'Todos los Santos',
+        '11-11': 'Independencia', '12-24': 'Nochebuena', '12-26': 'San Esteban'
+      }, [
+        [easter, 'Pascua'], [easter + DAY, 'Lunes de Pascua'], [easter + 49 * DAY, 'Pentecostés'],
+        [easter + 60 * DAY, 'Corpus Christi']
+      ]],
+
+      'Asia/Manila': (y, easter) => [{
+        '4-9': 'Día del Valor', '6-12': 'Independencia', '8-21': 'Ninoy Aquino', '11-1': 'Todos los Santos',
+        '11-2': 'Fieles Difuntos', '11-30': 'Bonifacio', '12-8': 'Inmaculada', '12-24': 'Nochebuena',
+        '12-30': 'José Rizal', '12-31': 'Fin de año'
+      }, [
+        ...(CHINESE_NEW_YEAR[y] ? [[Date.parse(`${y}-${CHINESE_NEW_YEAR[y]}`), 'Año Nuevo chino']] : []),
+        [easter - 3 * DAY, 'Jueves Santo'], [easter - 2 * DAY, 'Viernes Santo'],
+        [easter - DAY, 'Sábado Santo'], [mondayOf(y, 9, 1) - 7 * DAY, 'Día de los Héroes']
+      ]]
+    };
+
+    // Festivos de Cataluña y de la ciudad de Barcelona, y los de Madrid (comunidad y ciudad)
+    const LOCAL_HOLIDAYS = {
+      Barcelona: (y, easter) => [{
+        '6-24': 'Sant Joan', '9-11': 'Diada', '9-24': 'La Mercè', '12-26': 'San Esteban'
+      }, [[easter + DAY, 'Lunes de Pascua'], [easter + 50 * DAY, 'Lunes de Pentecostés']]],
+
+      // Madrid cambia alguno cada año: revisar con el BOE y añadir aquí los de ese año
+      Madrid: (y, easter) => [{
+        '5-2': 'Comunidad de Madrid', '5-15': 'San Isidro', '11-9': 'La Almudena',
+        ...({ 2027: { '3-19': 'San José', '8-16': 'Asunción' } })[y]
+      }, [[easter - 3 * DAY, 'Jueves Santo']]]
+    };
+
+    // Festivos de un país o ciudad y un año: { '2027-01-06': 'Reyes', ... }
+    const holidayCache = {};
+    function holidaysOf(zone, year) {
+      return holidayCache[zone + year] ||= (() => {
+        const local = LOCAL_HOLIDAYS[zone];
+        const [fixed, moving] = (local || HOLIDAYS[zone])(year, easterOf(year));
+        const all = {};
+        for (const [key, name] of Object.entries({ ...(!local && COMMON), ...fixed })) {
+          const [month, day] = key.split('-');
+          all[isoDay(Date.UTC(year, month - 1, day))] = name;
+        }
+        for (const [ms, name] of moving) all[isoDay(ms)] = name;
+        return all;
+      })();
+    }
+
+    const holidayOn = (zone, day) => holidaysOf(zone, +day.slice(0, 4))[day];
+
+    /* ---------- Relojes y planificador ---------- */
+
+    const HOME = 'Europe/Madrid';
+    const clocks = [...document.querySelectorAll('.clock')];
+    const zones = [HOME, ...clocks.map(clock => clock.dataset.zone)];
+    const formatters = {};
+
+    // Fecha, hora y día de la semana de un instante en una zona horaria
+    function partsIn(timeZone, date) {
+      formatters[timeZone] ||= new Intl.DateTimeFormat('en-CA', {
+        timeZone, hourCycle: 'h23', weekday: 'short',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
       });
+      const p = Object.fromEntries(formatters[timeZone].formatToParts(date).map(({ type, value }) => [type, value]));
+      return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}`, hour: +p.hour, weekday: p.weekday };
     }
+
+    function isOfficeTime(zone, { day, weekday, hour }) {
+      return !/^(Sat|Sun)/.test(weekday) && hour >= 9 && hour < 18 &&
+        !holidayOn(zone, day) && !(zone === HOME && holidayOn('Barcelona', day));
+    }
+
+    // Instante que corresponde a un día y unos minutos en hora de Barcelona
+    function homeInstant(day, minutes) {
+      const wanted = Date.parse(`${day}T00:00Z`) + minutes * 60000;
+      let instant = wanted;
+      for (let i = 0; i < 2; i++) {
+        const p = partsIn(HOME, new Date(instant));
+        instant += wanted - Date.parse(`${p.day}T${p.time}Z`);
+      }
+      return new Date(instant);
+    }
+
+    let planning = false;
+
+    function plannedDate() {
+      return homeInstant($('planDay').value, $('planTime').value * 30);
+    }
+
+    function showClocks(date) {
+      const home = partsIn(HOME, date);
+      clocks.forEach(clock => {
+        const local = partsIn(clock.dataset.zone, date);
+        const open = isOfficeTime(clock.dataset.zone, local);
+        const holiday = holidayOn(clock.dataset.zone, local.day);
+        const shift = Math.round((Date.parse(local.day) - Date.parse(home.day)) / 86400000);
+        clock.querySelector('time').textContent = local.time;
+        clock.querySelector('small').textContent = shift ? (shift > 0 ? '+1 día' : '−1 día') : '';
+        clock.classList.toggle('open', open);
+        clock.classList.toggle('holiday', Boolean(holiday));
+        clock.title = holiday ? `Festivo: ${holiday}`
+          : open ? 'En horario de oficina (9 a 18 h)' : 'Fuera de horario de oficina';
+      });
+      showHolidays(date);
+    }
+
+    const joinNames = names => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
+    const countryOf = zone => zone === HOME ? 'España'
+      : clocks.find(clock => clock.dataset.zone === zone).querySelector('span').textContent;
+
+    // "Festivo en España e Italia (Reyes)", según el día que sea en cada país
+    function showHolidays(date) {
+      const byName = {};
+      for (const zone of zones) {
+        const name = holidayOn(zone, partsIn(zone, date).day);
+        if (name) (byName[name] ||= []).push(countryOf(zone));
+        if (zone !== HOME || name) continue;
+        for (const city in LOCAL_HOLIDAYS) {
+          const local = holidayOn(city, partsIn(HOME, date).day);
+          if (local) (byName[local] ||= []).push(city);
+        }
+      }
+      const text = Object.entries(byName)
+        .map(([name, countries]) => `${joinNames(countries)} (${name})`).join(' · ');
+      const line = text && `Festivo en ${text}`;
+      if ($('holidays').textContent !== line) $('holidays').textContent = line;
+    }
+
+    // "Miércoles, 13 de enero, 15:00 Barcelona, Francia, Italia y Polonia · 14:00 Portugal · ..."
+    function meetingText(date) {
+      const home = partsIn(HOME, date);
+      const groups = {};
+      for (const zone of zones) {
+        const local = partsIn(zone, date);
+        const shift = Math.round((Date.parse(local.day) - Date.parse(home.day)) / DAY);
+        const label = local.time + (shift ? ` (${shift > 0 ? '+' : '−'}1 día)` : '');
+        (groups[label] ||= []).push(zone === HOME ? 'Barcelona' : countryOf(zone));
+      }
+      const sameYear = home.day.slice(0, 4) === partsIn(HOME, new Date()).day.slice(0, 4);
+      const day = date.toLocaleDateString('es-ES', {
+        timeZone: HOME, weekday: 'long', day: 'numeric', month: 'long', ...(!sameYear && { year: 'numeric' })
+      });
+      return `${day[0].toUpperCase()}${day.slice(1)}: ` +
+        Object.entries(groups).map(([label, names]) => `${label} ${joinNames(names)}`).join(' · ');
+    }
+
+    async function copyMeeting() {
+      const button = $('planCopy');
+      try {
+        await navigator.clipboard.writeText(meetingText(plannedDate()));
+        button.textContent = 'Copiado';
+      } catch {
+        button.textContent = 'No se pudo copiar';
+      }
+      clearTimeout(copyMeeting.timer);
+      copyMeeting.timer = setTimeout(() => { button.textContent = 'Copiar hora'; }, 2000);
+    }
+
+    function officesOpen(date) {
+      return zones.filter(zone => isOfficeTime(zone, partsIn(zone, date))).length;
+    }
+
+    function updatePlan() {
+      const date = plannedDate();
+      const { time } = partsIn(HOME, date);
+      const open = officesOpen(date);
+      $('planResult').textContent = time;
+      $('planTime').setAttribute('aria-valuetext', `${time} en Barcelona, ${open} de ${zones.length} oficinas en horario`);
+      $('planOpen').textContent = `${open} de ${zones.length} oficinas en horario`;
+      showClocks(date);
+    }
+
+    // Cuanto más verde, más oficinas en horario a esa hora
+    function drawPlanBar() {
+      $('planBar').replaceChildren(...Array.from({ length: 48 }, (_, slot) => {
+        const mark = document.createElement('i');
+        mark.style.opacity = officesOpen(homeInstant($('planDay').value, slot * 30)) / zones.length;
+        return mark;
+      }));
+    }
+
+    function togglePlanner() {
+      planning = !planning;
+      $('planner').hidden = !planning;
+      $('planButton').textContent = planning ? 'Volver a la hora actual' : 'Planificar reunión';
+      $('planButton').setAttribute('aria-expanded', planning);
+      if (planning) {
+        const now = partsIn(HOME, new Date());
+        const [hours, minutes] = now.time.split(':').map(Number);
+        $('planDay').value = now.day;
+        $('planTime').value = Math.min(47, Math.ceil((hours * 60 + minutes) / 30));
+        drawPlanBar();
+        updatePlan();
+        $('planTime').focus();
+      } else {
+        showClocks(new Date());
+      }
+    }
+
+    $('planTime').addEventListener('input', updatePlan);
+    $('planDay').addEventListener('change', () => {
+      if (!$('planDay').value) $('planDay').value = partsIn(HOME, new Date()).day;
+      drawPlanBar();
+      updatePlan();
+    });
 
     function updateCountdown() {
       const now = new Date();
@@ -569,22 +1207,406 @@
 
       const seconds = Math.floor((target - now) / 1000);
       const warning = seconds < 30 * 60;
-      document.getElementById('countdown').textContent =
+      $('countdown').textContent =
         `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-      document.getElementById('leave-emoji').textContent = warning ? '😰' : '😊';
-      document.getElementById('leave').classList.toggle('warning', warning);
+      $('leave-emoji').textContent = warning ? '😰' : '😊';
+      $('leave').classList.toggle('warning', warning);
     }
 
     function tick() {
-      updateTimes();
+      const now = new Date();
+      $('now-time').textContent = partsIn(HOME, now).time;
+      $('now-date').textContent =
+        now.toLocaleDateString('es-ES', { timeZone: HOME, weekday: 'long', day: 'numeric', month: 'long' });
+      if (!planning) showClocks(now);
       updateCountdown();
     }
 
     tick();
     setInterval(tick, 1000);
 
-    // Buscador: ignora tildes y mayúsculas, y marca el acceso que abrirá Enter
-    const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    /* ---------- Accesos ---------- */
+
+    // La página es pública y solo lleva los accesos generales. Los demás, y cualquier
+    // cambio, se guardan únicamente en este navegador. El archivo puede ser:
+    //  - solo { links }: accesos de empresa que se suman a los públicos según "position"
+    //  - { version: 2, links }: la lista completa, tal como quedó al editarla
+    const main = document.querySelector('main');
+    const STORE = 'companyLinks';
+    const PENDING = 'linksToDownload';
+    const groups = [...document.querySelectorAll('.group')];
+    const groupNames = groups.map(group => group.querySelector('h2').textContent);
+    const publicLinks = [...document.querySelectorAll('.card')].map(readCard);
+    let links = [];
+    let cards = [];
+    let editing = false;
+
+    function readCard(card) {
+      const shape = card.querySelector('.icon');
+      const letter = card.querySelector('.letter');
+      const tag = card.querySelector('.tag');
+      return {
+        group: card.closest('.group').querySelector('h2').textContent,
+        name: card.querySelector('.name').textContent,
+        url: card.getAttribute('href'),
+        title: card.title,
+        color: card.style.getPropertyValue('--brand').trim(),
+        kind: letter ? 'letter' : card.querySelector('.tile') ? 'tile' : 'icon',
+        icon: letter ? letter.textContent : shape.style.getPropertyValue('--icon').replace(/^\s*url\(["']?|["']?\)\s*$/g, ''),
+        ...(tag && { tag: tag.textContent })
+      };
+    }
+
+    function element(tag, className, text = '') {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function createIcon({ kind, icon, wide }) {
+      if (kind === 'letter') return element('span', 'letter', icon);
+      if (kind === 'pulse') return element('span', 'icon pulse');
+      if (kind === 'logo') {
+        const logo = element('img', 'logo');
+        logo.src = icon;
+        logo.alt = '';
+        logo.draggable = false;
+        return logo;
+      }
+      const shape = element('span', 'icon');
+      shape.style.setProperty('--icon', `url(${JSON.stringify(icon)})`);
+      if (kind !== 'tile') return shape;
+      const tile = element('span', wide ? 'tile wide' : 'tile');
+      tile.append(shape);
+      return tile;
+    }
+
+    function createCard(link) {
+      const card = element('a', 'card');
+      card.href = link.url;
+      card.target = '_blank';
+      card.rel = 'noopener';
+      card.title = link.title || '';
+      card.draggable = editing;
+      card.style.setProperty('--brand', link.color);
+      card.append(createIcon(link), element('span', 'name', link.name));
+      if (link.tag) card.append(element('small', `tag ${link.tag.toLowerCase()}`, link.tag));
+      card.link = link;
+      return card;
+    }
+
+    function parseLinks(text) {
+      const data = JSON.parse(text);
+      const valid = Array.isArray(data.links) && data.links.length && data.links.every(link =>
+        groupNames.includes(link.group) && link.name && /^https?:\/\//.test(link.url));
+      if (!valid) throw new Error('Formato no válido');
+      if (data.version === 2) return data.links;
+
+      const all = [...publicLinks];
+      data.links.forEach(({ position, ...link }) => {
+        const inGroup = all.filter(item => item.group === link.group);
+        const next = inGroup[position];
+        all.splice(next ? all.indexOf(next) : all.length, 0, link);
+      });
+      return all;
+    }
+
+    function loadLinks() {
+      const saved = localStorage.getItem(STORE);
+      try {
+        links = saved ? parseLinks(saved) : [...publicLinks];
+      } catch {
+        // No se borra lo guardado: podría ser recuperable
+        links = [...publicLinks];
+      }
+      showLinks();
+    }
+
+    function saveLinks() {
+      localStorage.setItem(STORE, JSON.stringify({ version: 2, links }));
+      localStorage.setItem(PENDING, '1');
+      showLinks();
+    }
+
+    function showLinks() {
+      groups.forEach((group, index) => {
+        const items = links.filter(link => link.group === groupNames[index]).map(createCard);
+        if (editing) {
+          const add = element('button', 'add', '+');
+          add.type = 'button';
+          add.title = `Añadir a ${groupNames[index]}`;
+          add.setAttribute('aria-label', add.title);
+          add.addEventListener('click', () => openEditor(null, groupNames[index]));
+          items.push(add);
+        }
+        group.querySelector('.grid').replaceChildren(...items);
+      });
+      cards = [...main.querySelectorAll('.card')];
+
+      const saved = Boolean(localStorage.getItem(STORE));
+      const pending = Boolean(localStorage.getItem(PENDING));
+      document.body.classList.toggle('editing', editing);
+      $('editButton').textContent = editing ? 'Terminar' : 'Editar accesos';
+      $('importButton').textContent = saved ? 'Cargar archivo' : 'Importar accesos';
+      $('downloadButton').hidden = !saved;
+      $('resetButton').hidden = !saved;
+      $('status').textContent = editing
+        ? 'Pulsa un acceso para cambiarlo o arrástralo para moverlo.'
+        : pending ? 'Tienes cambios guardados solo en este navegador. Descarga el archivo para tus otros dispositivos.'
+        : saved ? `${links.length} accesos, guardados solo en este navegador.` : '';
+      filterCards();
+    }
+
+    function toggleEditing() {
+      editing = !editing;
+      input.value = '';
+      showLinks();
+    }
+
+    function downloadLinks() {
+      const file = new Blob([JSON.stringify({ version: 2, links }, null, 2)], { type: 'application/json' });
+      const link = element('a', '');
+      link.href = URL.createObjectURL(file);
+      link.download = 'accesos-empresa.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      localStorage.removeItem(PENDING);
+      showLinks();
+    }
+
+    function resetLinks() {
+      const warning = localStorage.getItem(PENDING) ? ' Tienes cambios sin descargar y se perderán.' : '';
+      if (confirm(`¿Quitar tus accesos de este navegador y dejar solo los públicos?${warning}`)) {
+        localStorage.removeItem(STORE);
+        localStorage.removeItem(PENDING);
+        editing = false;
+        loadLinks();
+      }
+    }
+
+    $('linksFile').addEventListener('change', async event => {
+      const [file] = event.target.files;
+      if (!file) return;
+      const text = await file.text();
+      event.target.value = '';
+      try {
+        parseLinks(text);
+      } catch {
+        $('status').textContent = 'Ese archivo no es válido. Elige accesos-empresa.json.';
+        return;
+      }
+      if (localStorage.getItem(PENDING) && !confirm('Tienes cambios sin descargar. ¿Sustituirlos por los del archivo?')) return;
+      localStorage.setItem(STORE, text);
+      localStorage.removeItem(PENDING);
+      loadLinks();
+    });
+
+    /* ---------- Editor de un acceso ---------- */
+
+    const editor = $('editor');
+    const form = $('editorForm');
+    let current = null;
+    let colorChanged = false;
+    let uploaded = '';
+
+    function openEditor(link, group) {
+      current = link;
+      colorChanged = false;
+      uploaded = '';
+      form.reset();
+      $('editorTitle').textContent = link ? 'Cambiar acceso' : 'Nuevo acceso';
+      form.group.replaceChildren(...groupNames.map(name => new Option(name, name)));
+      form.group.value = link ? link.group : group;
+      form.elements.name.value = link ? link.name : '';
+      form.url.value = link ? link.url : '';
+      form.elements.title.value = link ? link.title || '' : '';
+      form.tag.value = link ? link.tag || '' : '';
+      form.color.value = link && /^#[0-9a-f]{6}$/i.test(link.color) ? link.color : '#2684ff';
+      form.icon.querySelector('[value="keep"]').hidden = !link;
+      form.icon.value = link ? 'keep' : 'letter';
+      $('moveButtons').hidden = !link;
+      $('deleteButton').hidden = !link;
+      $('editorError').textContent = '';
+      showIconFields();
+      editor.showModal();
+    }
+
+    function brandIcon() {
+      const slug = normalize(form.brand.value).replace(/\+/g, 'plus').replace(/\./g, 'dot').replace(/[^a-z0-9]/g, '');
+      return slug && `https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${slug}.svg`;
+    }
+
+    // El acceso tal como está en el formulario
+    function draft() {
+      const name = form.elements.name.value.trim();
+      const icons = {
+        keep: () => ({ kind: current.kind, icon: current.icon, wide: current.wide }),
+        letter: () => ({ kind: 'letter', icon: (name[0] || '?').toUpperCase() }),
+        brand: () => ({ kind: 'icon', icon: brandIcon() }),
+        image: () => ({ kind: 'logo', icon: uploaded })
+      };
+      return {
+        group: form.group.value,
+        name,
+        url: form.url.value.trim(),
+        title: form.elements.title.value.trim(),
+        color: current && !colorChanged ? current.color : form.color.value,
+        ...icons[form.icon.value](),
+        ...(form.tag.value && { tag: form.tag.value })
+      };
+    }
+
+    function showIconFields() {
+      $('brandField').hidden = form.icon.value !== 'brand';
+      $('imageField').hidden = form.icon.value !== 'image';
+      const card = createCard({ ...draft(), name: form.elements.name.value.trim() || 'Nombre' });
+      card.removeAttribute('href');
+      $('editorPreview').replaceChildren(card);
+    }
+
+    // Reduce la imagen a 96 px para que ocupe poco
+    async function shrinkImage(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 96;
+        const width = image.naturalWidth || 96;
+        const height = image.naturalHeight || 96;
+        const scale = 96 / Math.max(width, height);
+        canvas.getContext('2d').drawImage(image,
+          (96 - width * scale) / 2, (96 - height * scale) / 2, width * scale, height * scale);
+        return canvas.toDataURL('image/png');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    form.color.addEventListener('input', () => { colorChanged = true; });
+    form.addEventListener('input', showIconFields);
+    form.image.addEventListener('change', async () => {
+      const [file] = form.image.files;
+      if (!file) return;
+      try {
+        uploaded = await shrinkImage(file);
+        $('editorError').textContent = '';
+      } catch {
+        uploaded = '';
+        $('editorError').textContent = 'No se pudo leer esa imagen. Prueba con un PNG, JPG o SVG.';
+      }
+      showIconFields();
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const link = draft();
+      const fail = message => { $('editorError').textContent = message; };
+      if (!link.name) return fail('Escribe un nombre.');
+      if (!/^https?:\/\//i.test(link.url)) link.url = `https://${link.url}`;
+      if (!URL.canParse(link.url)) return fail('La dirección no es válida.');
+      if (form.icon.value === 'image' && !uploaded) return fail('Elige una imagen.');
+      if (form.icon.value === 'brand') {
+        const found = link.icon && await fetch(link.icon).then(response => response.ok, () => false);
+        if (!found) return fail('No encuentro ese logo. Prueba con el nombre en inglés, o usa la inicial o una imagen.');
+      }
+
+      if (!current) {
+        links.push(link);
+      } else if (link.group === current.group) {
+        links[links.indexOf(current)] = link;
+      } else {
+        links.splice(links.indexOf(current), 1);
+        links.push(link);
+      }
+      editor.close();
+      saveLinks();
+    });
+
+    function deleteLink() {
+      if (confirm(`¿Eliminar ${current.name}?`)) {
+        links.splice(links.indexOf(current), 1);
+        editor.close();
+        saveLinks();
+      }
+    }
+
+    // Coloca un acceso antes de otro, o al final del grupo
+    function moveLink(link, group, before) {
+      if (link === before) return;
+      links.splice(links.indexOf(link), 1);
+      link = { ...link, group };
+      links.splice(before ? links.indexOf(before) : links.length, 0, link);
+      saveLinks();
+      return link;
+    }
+
+    function shiftLink(step) {
+      const inGroup = links.filter(link => link.group === current.group);
+      const target = inGroup.indexOf(current) + step;
+      if (target < 0 || target >= inGroup.length) return;
+      current = moveLink(current, current.group, inGroup[step > 0 ? target + 1 : target]);
+    }
+
+    // Arrastrar para ordenar
+    let dragged = null;
+
+    function dropPlace(event) {
+      const group = event.target.closest('.group');
+      if (!dragged || !group) return null;
+      const card = event.target.closest('.card');
+      const name = group.querySelector('h2').textContent;
+      if (!card) return { group: name, before: null, mark: group.querySelector('.add') };
+      const box = card.getBoundingClientRect();
+      const after = event.clientX > box.left + box.width / 2;
+      const next = after ? card.nextElementSibling : card;
+      return { group: name, before: next.link || null, mark: next };
+    }
+
+    function clearMarks() {
+      document.querySelectorAll('.drop').forEach(node => node.classList.remove('drop'));
+    }
+
+    main.addEventListener('dragstart', event => {
+      const card = event.target.closest('.card');
+      if (editing && card) {
+        dragged = card.link;
+        event.dataTransfer.effectAllowed = 'move';
+      }
+    });
+    main.addEventListener('dragover', event => {
+      const place = dropPlace(event);
+      if (!place) return;
+      event.preventDefault();
+      clearMarks();
+      place.mark.classList.add('drop');
+    });
+    main.addEventListener('drop', event => {
+      const place = dropPlace(event);
+      if (!place) return;
+      event.preventDefault();
+      moveLink(dragged, place.group, place.before);
+    });
+    main.addEventListener('dragend', () => {
+      dragged = null;
+      clearMarks();
+    });
+    main.addEventListener('click', event => {
+      const card = event.target.closest('.card');
+      if (editing && card) {
+        event.preventDefault();
+        openEditor(card.link);
+      }
+    });
+
+    /* ---------- Buscador ---------- */
+
+    // Ignora tildes y mayúsculas, y marca el acceso que abrirá Enter
+    function normalize(text) {
+      return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
 
     function filterCards() {
       const words = normalize(input.value).split(/\s+/).filter(Boolean);
@@ -604,13 +1626,12 @@
       }
       if (first) first.classList.add('first');
 
-      document.querySelectorAll('.group').forEach(group => {
-        group.hidden = !group.querySelector('.card:not([hidden])');
+      groups.forEach(group => {
+        group.hidden = !editing && !group.querySelector('.card:not([hidden])');
       });
 
-      const empty = document.getElementById('empty');
-      empty.hidden = cards.some(card => !card.hidden);
-      empty.textContent = `No hay ningún acceso con “${input.value.trim()}”.`;
+      $('empty').hidden = !words.length || Boolean(first);
+      $('emptyText').textContent = `No hay ningún acceso con “${input.value.trim()}”.`;
       return first;
     }
 
@@ -619,125 +1640,42 @@
       filterCards();
     }
 
+    function searchGoogle() {
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(input.value.trim())}`, '_blank', 'noopener');
+      clearSearch();
+    }
+
     input.addEventListener('input', filterCards);
 
-    // Accesos de empresa. La página es pública y no los lleva: se importan de un
-    // archivo y se guardan solo en este navegador
-    const COMPANY_KEY = 'companyLinks';
-
-    function element(tag, className, text = '') {
-      const node = document.createElement(tag);
-      node.className = className;
-      node.textContent = text;
-      return node;
-    }
-
-    function createIcon({ kind, icon, wide }) {
-      if (kind === 'letter') return element('span', 'letter', icon);
-      if (kind === 'pulse') return element('span', 'icon pulse');
-      if (kind === 'logo') {
-        const logo = element('img', 'logo');
-        logo.src = icon;
-        logo.alt = '';
-        return logo;
-      }
-      const shape = element('span', 'icon');
-      shape.style.setProperty('--icon', `url(${JSON.stringify(icon)})`);
-      if (kind !== 'tile') return shape;
-      const tile = element('span', wide ? 'tile wide' : 'tile');
-      tile.append(shape);
-      return tile;
-    }
-
-    function createCard(link) {
-      const card = element('a', 'card company-card');
-      card.href = link.url;
-      card.target = '_blank';
-      card.rel = 'noopener';
-      card.title = link.title || '';
-      card.style.setProperty('--brand', link.color);
-      card.append(createIcon(link), element('span', 'name', link.name));
-      if (link.tag) card.append(element('small', `tag ${link.tag.toLowerCase()}`, link.tag));
-      return card;
-    }
-
-    function parseCompanyLinks(text) {
-      const { links } = JSON.parse(text);
-      const valid = Array.isArray(links) && links.length &&
-        links.every(link => link.group && link.name && /^https?:\/\//.test(link.url));
-      if (!valid) throw new Error('Formato no válido');
-      return links;
-    }
-
-    function showCompanyLinks() {
-      document.querySelectorAll('.company-card').forEach(card => card.remove());
-      const saved = localStorage.getItem(COMPANY_KEY);
-      const links = saved ? parseCompanyLinks(saved) : [];
-
-      links.forEach(link => {
-        const group = [...document.querySelectorAll('.group')].find(item => item.querySelector('h2').textContent === link.group);
-        const grid = group && group.querySelector('.grid');
-        if (grid) grid.insertBefore(createCard(link), grid.children[link.position] || null);
-      });
-
-      cards = [...document.querySelectorAll('.card')];
-      document.getElementById('companyStatus').textContent = links.length
-        ? `${links.length} accesos de empresa, guardados solo en este navegador.` : '';
-      document.getElementById('companyImport').textContent = links.length ? 'Actualizar' : 'Importar accesos';
-      document.getElementById('companyRemove').hidden = !links.length;
-      filterCards();
-    }
-
-    function removeCompanyLinks() {
-      if (confirm('¿Quitar los accesos de empresa de este navegador? Podrás volver a importarlos con el archivo.')) {
-        localStorage.removeItem(COMPANY_KEY);
-        showCompanyLinks();
-      }
-    }
-
-    document.getElementById('companyFile').addEventListener('change', async event => {
-      const [file] = event.target.files;
-      event.target.value = '';
-      if (!file) return;
-      try {
-        const text = await file.text();
-        parseCompanyLinks(text);
-        localStorage.setItem(COMPANY_KEY, text);
-        showCompanyLinks();
-      } catch {
-        document.getElementById('companyStatus').textContent = 'Ese archivo no es válido. Elige accesos-empresa.json.';
-      }
-    });
-
-    try {
-      showCompanyLinks();
-    } catch {
-      // Datos guardados dañados: se descartan para que la página siga funcionando
-      localStorage.removeItem(COMPANY_KEY);
-      showCompanyLinks();
-    }
-
-    document.getElementById('searchForm').addEventListener('submit', event => {
+    $('searchForm').addEventListener('submit', event => {
       event.preventDefault();
+      if (!input.value.trim()) return;
       const first = filterCards();
-      if (first) {
-        window.open(first.href, '_blank', 'noopener');
-        clearSearch();
-      }
+      if (!first) return searchGoogle();
+      window.open(first.href, '_blank', 'noopener');
+      clearSearch();
     });
 
-    // Ctrl + Espacio, o empezar a escribir, lleva al buscador. Esc lo limpia
+    // Ctrl + Espacio, o empezar a escribir, lleva al buscador. Esc lo limpia.
+    // Cmd o Ctrl + Enter busca en Google aunque haya un acceso que coincida
     document.addEventListener('keydown', event => {
+      if (editor.open) return;
       if (event.ctrlKey && event.code === 'Space') {
         event.preventDefault();
         input.focus();
         input.select();
       } else if (event.key === 'Escape') {
         clearSearch();
-      } else if (/^[\p{L}\p{N}]$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && event.target === input && input.value.trim()) {
+        event.preventDefault();
+        searchGoogle();
+      } else if (/^[\p{L}\p{N}]$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !event.target.closest('#planDay')) {
         input.focus();
       }
     });
+
+    loadLinks();
   </script>
 </body>
 </html>
