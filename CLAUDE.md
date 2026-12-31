@@ -16,7 +16,7 @@
 ```
 shortcut/
 ├── index.html        # Entire application (HTML + inline CSS + inline JS)
-├── iconos/           # Local icons (only ic_cegid.png and ic_perk.png are in use)
+├── iconos/           # Local icons (none in use now)
 ├── .gitignore        # Keeps accesos-empresa.json out
 ├── shorcut.png       # Project screenshot (used in README)
 └── README.md         # Minimal project description
@@ -71,13 +71,13 @@ The icon can be:
 
 ### Company links are private
 
-This repository and its page are public. **Never commit company addresses** (internal hosts, or SaaS URLs with the company name). They live in `accesos-empresa.json`, a file the owner keeps outside the repository and imports with the "Importar accesos" button; the page stores it only in `localStorage`.
+This repository and its page are public. **Never commit company addresses** (internal hosts, or any tool the company uses). They live in `accesos-empresa.json`, a file the owner keeps outside the repository and imports with the "Importar accesos" button; the page stores it only in `localStorage`.
 
 ```json
 { "links": [ { "group": "Trabajo", "position": 0, "name": "Name", "url": "https://...", "title": "Description", "color": "#2684ff", "kind": "icon", "icon": "icon-url.svg", "tag": "PRO" } ] }
 ```
 
-`kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` is optional.
+`kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` and `wide` (detailed drawings in a `tile`) are optional. Image logos go in `icon` as a `data:` URI.
 
 Production and staging links carry `<small class="tag pro">PRO</small>` or `<small class="tag stg">STG</small>`.
 
@@ -140,7 +140,6 @@ git push -u origin claude/feature-description-sessionId
 | Library | Version | Used For |
 |---|---|---|
 | simple-icons | v9, v13 | Brand SVG icons |
-| homarr-labs/dashboard-icons | latest | Datadog icon |
 | flagcdn.com | latest | Country flag images |
 
 No local npm packages. No lock file. No node_modules.
