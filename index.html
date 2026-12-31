@@ -1488,8 +1488,12 @@
       return all;
     }
 
+    // Texto guardado al que corresponde `links`; si cambia, lo ha cambiado otra pestaña
+    let loaded = null;
+
     function loadLinks() {
       const saved = localStorage.getItem(STORE);
+      loaded = saved;
       try {
         links = saved ? parseLinks(saved) : [...publicLinks];
       } catch {
@@ -1499,6 +1503,29 @@
       showLinks();
       embedSavedIcons();
     }
+
+    // Recoge los cambios de otras pestañas. Se llama también antes de cada cambio, por si esta estaba dormida
+    function refreshLinks() {
+      if (localStorage.getItem(STORE) === loaded) return;
+      loadLinks();
+      current = sameLink(current);
+      dragged = sameLink(dragged);
+    }
+
+    // El mismo acceso en la lista recién leída; si ya no está, se devuelve tal cual
+    function sameLink(link) {
+      if (!link || links.includes(link)) return link;
+      const text = JSON.stringify(link);
+      return links.find(other => JSON.stringify(other) === text) ||
+        links.find(other => other.url === link.url && other.name === link.name) ||
+        links.find(other => other.url === link.url) || link;
+    }
+
+    window.addEventListener('storage', event => {
+      if (event.key && event.key !== STORE && event.key !== PENDING) return;
+      refreshLinks();
+      showLinks();
+    });
 
     // Descarga un logo y lo convierte en texto, para no depender de la web de iconos
     async function embedIcon(url) {
@@ -1519,16 +1546,22 @@
       links.forEach(swap);
       try {
         // Se lee otra vez por si ha cambiado mientras se descargaban
-        const data = JSON.parse(localStorage.getItem(STORE));
+        const saved = localStorage.getItem(STORE);
+        const data = JSON.parse(saved);
         data.links.forEach(swap);
-        localStorage.setItem(STORE, JSON.stringify(data));
+        const text = JSON.stringify(data);
+        localStorage.setItem(STORE, text);
+        if (saved === loaded) loaded = text;
+        else refreshLinks();
       } catch {
         // Sin sitio o sin datos: se seguirán cargando de fuera
       }
     }
 
     function saveLinks() {
-      localStorage.setItem(STORE, JSON.stringify({ version: 2, links }));
+      const text = JSON.stringify({ version: 2, links });
+      localStorage.setItem(STORE, text);
+      loaded = text;
       localStorage.setItem(PENDING, '1');
       showLinks();
     }
@@ -1569,6 +1602,7 @@
     }
 
     function downloadLinks() {
+      refreshLinks();
       const file = new Blob([JSON.stringify({ version: 2, links }, null, 2)], { type: 'application/json' });
       const link = element('a', '');
       link.href = URL.createObjectURL(file);
@@ -1720,12 +1754,12 @@
         }
       }
 
-      if (!current) {
-        links.push(link);
-      } else if (link.group === current.group) {
-        links[links.indexOf(current)] = link;
+      refreshLinks();
+      const index = links.indexOf(current);
+      if (index >= 0 && link.group === current.group) {
+        links[index] = link;
       } else {
-        links.splice(links.indexOf(current), 1);
+        if (index >= 0) links.splice(index, 1);
         links.push(link);
       }
       editor.close();
@@ -1734,7 +1768,8 @@
 
     function deleteLink() {
       if (confirm(`¿Eliminar ${current.name}?`)) {
-        links.splice(links.indexOf(current), 1);
+        refreshLinks();
+        if (links.includes(current)) links.splice(links.indexOf(current), 1);
         editor.close();
         saveLinks();
       }
@@ -1742,15 +1777,19 @@
 
     // Coloca un acceso antes de otro, o al final del grupo
     function moveLink(link, group, before) {
-      if (link === before) return;
+      refreshLinks();
+      link = sameLink(link);
+      before = sameLink(before);
+      if (link === before || !links.includes(link)) return link;
       links.splice(links.indexOf(link), 1);
       link = { ...link, group };
-      links.splice(before ? links.indexOf(before) : links.length, 0, link);
+      links.splice(links.includes(before) ? links.indexOf(before) : links.length, 0, link);
       saveLinks();
       return link;
     }
 
     function shiftLink(step) {
+      refreshLinks();
       const inGroup = links.filter(link => link.group === current.group);
       const target = inGroup.indexOf(current) + step;
       if (target < 0 || target >= inGroup.length) return;

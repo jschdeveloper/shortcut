@@ -51,6 +51,7 @@ shortcut/
 | `updateCountdown()` | Countdown to 18:00 in Barcelona, warning style under 30 min; on weekends and holidays it shows a message |
 | `filterCards()` / `searchGoogle()` | Filters the cards; with no match, searches Google |
 | `loadLinks()` / `saveLinks()` / `showLinks()` | Reads, stores and draws the cards |
+| `refreshLinks()` | Picks up changes made in other tabs. Call it before any change to `links` |
 | `openEditor()` | Dialog to add, change, move or delete a link |
 | `downloadLinks()` / `parseLinks()` | Exports and imports the JSON file |
 
