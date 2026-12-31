@@ -2,10 +2,10 @@
 
 ## Project Overview
 
-`shortcut` is a **single-file, static HTML browser start page** — a personal productivity dashboard that displays a grid of links to frequently visited web services. There are no build steps, no package managers, and no external dependencies beyond CDN-served icons.
+`shortcut` is a **single-file, static HTML browser start page** — a personal productivity dashboard that displays a grid of links to frequently visited web services. There are no build steps, no package managers, and no external dependencies: icons and flags are embedded in the page.
 
 - **Primary file:** `index.html` (all HTML, CSS, and JS in one file)
-- **Local assets:** `iconos/` directory
+- **Local assets:** `iconos/` (app icon only) and `manifest.webmanifest` (makes the page installable)
 - **Deployment:** GitHub Pages (static serving of `index.html` directly)
 - **No framework, no build tool, no test suite**
 
@@ -16,7 +16,8 @@
 ```
 shortcut/
 ├── index.html        # Entire application (HTML + inline CSS + inline JS)
-├── iconos/           # Local icons (none in use now)
+├── iconos/           # App icon: app.svg and its PNG versions
+├── manifest.webmanifest # Installable app data
 ├── .gitignore        # Keeps accesos-empresa.json out
 ├── shorcut.png       # Project screenshot (used in README)
 └── README.md         # Minimal project description
@@ -70,13 +71,13 @@ shortcut/
 Each card is an `<a>` inside the `.grid` of its group:
 
 ```html
-<a class="card" target="_blank" rel="noopener" href="https://example.com" title="Description" style="--brand: #2684ff"><span class="icon" style="--icon: url(icon-url.svg)"></span><span class="name">Name</span></a>
+<a class="card" target="_blank" rel="noopener" href="https://example.com" title="Description" style="--brand: #2684ff"><span class="icon" style="--icon: url(data:image/svg+xml,...)"></span><span class="name">Name</span></a>
 ```
 
 The icon can be:
-- `<span class="icon">`: single-color SVG painted with `--brand` (simple-icons on jsDelivr)
+- `<span class="icon">`: single-color SVG painted with `--brand`, embedded as a percent-encoded `data:` URI (taken from simple-icons)
 - `<span class="tile"><span class="icon">`: white icon on a `--brand` square (add `wide` for detailed drawings)
-- `<img class="logo">`: image file from `iconos/`
+- `<img class="logo">`: image as a `data:` URI
 - `<span class="letter">`: initial, when there is no logo
 
 ### Company links are private
@@ -87,7 +88,7 @@ This repository and its page are public. **Never commit company addresses** (int
 { "links": [ { "group": "Trabajo", "position": 0, "name": "Name", "url": "https://...", "title": "Description", "color": "#2684ff", "kind": "icon", "icon": "icon-url.svg", "tag": "PRO" } ] }
 ```
 
-`kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` and `wide` (detailed drawings in a `tile`) are optional. Image logos go in `icon` as a `data:` URI.
+`kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` and `wide` (detailed drawings in a `tile`) are optional. Image logos go in `icon` as a `data:` URI. Icons that point to jsDelivr are downloaded once by `embedSavedIcons()` and kept in `localStorage`. Do not embed company logos in this repository, nor name files after company tools.
 
 After the first edit in the page the links are stored and downloaded as `{ "version": 2, "links": [...] }`: the full ordered list, public links included, so new public cards in `index.html` no longer appear in that browser. Both formats can be imported.
 
@@ -99,7 +100,7 @@ Production and staging links carry `<small class="tag pro">PRO</small>` or `<sma
 
 ### When Adding a New Shortcut Card
 1. Add an `<a class="card">` to the right group, following the pattern above
-2. Prefer CDN icon sources; use `iconos/` only for icons unavailable on CDN
+2. Take the SVG from simple-icons and embed it percent-encoded (`encodeURIComponent`); do not link to external sites
 3. Always include `target="_blank"`, `rel="noopener"` and a meaningful `title` (the search uses it)
 4. Keep the name short (fits under a small card) and check that `--brand` is readable in both themes
 
@@ -147,11 +148,13 @@ git push -u origin claude/feature-description-sessionId
 
 ---
 
-## Key External Dependencies (CDN only)
+## External Dependencies
 
-| Library | Version | Used For |
-|---|---|---|
-| simple-icons | v9, v13 | Brand SVG icons |
-| flagcdn.com | latest | Country flag images |
+None to load the page. `cdn.jsdelivr.net` is only contacted to embed the logo of a link added with "brand logo", or of imported links that still point there.
+
+| Source | Used For |
+|---|---|
+| simple-icons v9, v13 | Brand SVG icons |
+| flagcdn.com | Country flags (already embedded) |
 
 No local npm packages. No lock file. No node_modules.
