@@ -45,7 +45,9 @@ shortcut/
 | `togglePlanner()` / `updatePlan()` | Meeting planner: the clocks show a chosen day and time |
 | `copyMeeting()` | Copies the planned time in every office as text |
 | `holidaysOf(zone, year)` | Holidays of a country or city, computed from rules |
-| `updateCountdown()` | Countdown to 18:00, warning style under 30 min |
+| `findBestTime()` | Best slot for a one-hour meeting with the chosen countries (Barcelona always takes part) |
+| `showHolidays(date)` | Today's holidays and, outside the planner, those of the next 7 days |
+| `updateCountdown()` | Countdown to 18:00 in Barcelona, warning style under 30 min; on weekends and holidays it shows a message |
 | `filterCards()` / `searchGoogle()` | Filters the cards; with no match, searches Google |
 | `loadLinks()` / `saveLinks()` / `showLinks()` | Reads, stores and draws the cards |
 | `openEditor()` | Dialog to add, change, move or delete a link |
@@ -57,7 +59,7 @@ shortcut/
 - `CHINESE_NEW_YEAR` is a fixed table up to 2035
 - Not included: Eid in the Philippines and Argentine bridge days or moves by decree (announced every year)
 
-**State persistence:** `localStorage` stores `theme`, `cardSize` and `companyLinks`.
+**State persistence:** `localStorage` stores `theme`, `cardSize`, `companyLinks`, the flag for changes not yet downloaded and `planWithout` (countries left out of the planner).
 
 **Keyboard:** typing anywhere or `Ctrl+Space` focuses the search, `Enter` opens the marked card (or searches Google if there is none), `Ctrl+Enter` or `Cmd+Enter` always searches Google, `Esc` clears. It is used on both Mac and Windows.
 

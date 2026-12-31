@@ -403,12 +403,47 @@
       color: var(--accent);
     }
 
-    .holidays:empty {
+    .holidays:empty,
+    .upcoming:empty {
       display: none;
     }
 
-    .planner:not([hidden]) + .holidays {
-      flex-basis: 100%;
+    .with {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .with button {
+      padding: 5px 12px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .with button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .with .link {
+      padding: 5px 4px;
+      border: 0;
+    }
+
+    .plan:has(.planner:not([hidden])) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .plan > .link {
+      align-self: flex-start;
     }
 
     .clock.holiday::after {
@@ -610,10 +645,6 @@
         align-items: stretch;
       }
 
-      .plan > .link {
-        align-self: flex-start;
-      }
-
       .planner {
         width: 100%;
       }
@@ -677,6 +708,14 @@
     }
 
     @media (max-width: 480px) {
+      .clock {
+        gap: 5px;
+      }
+
+      .clock:has(small:not(:empty))::after {
+        display: none;
+      }
+
       .editor-body {
         flex-direction: column-reverse;
         gap: 12px;
@@ -731,7 +770,7 @@
       <div class="right">
         <div class="leave" id="leave">
           <strong id="countdown"></strong>
-          <p>para las 18:00 <span id="leave-emoji"></span></p>
+          <p id="leaveNote"></p>
         </div>
         <div class="controls">
           <button class="size" type="button" onclick="adjustCardSize(-10)" aria-label="Accesos más pequeños" title="Más pequeños">−</button>
@@ -762,8 +801,13 @@
         <input type="date" id="planDay" aria-label="Día de la reunión">
         <span id="planOpen" role="status"></span>
         <button type="button" class="link" id="planCopy" onclick="copyMeeting()">Copiar hora</button>
+        <div class="with" id="planWith" role="group" aria-label="Países que participan">
+          <span>Contigo:</span>
+        </div>
+        <p class="best"><button type="button" class="link" id="planBest" onclick="useBestTime()"></button> <span id="planBestNote" role="status"></span></p>
       </div>
       <p class="holidays" id="holidays" role="status"></p>
+      <p class="upcoming" id="upcoming"></p>
     </div>
   </header>
 
@@ -1084,7 +1128,7 @@
         const local = partsIn(clock.dataset.zone, date);
         const open = isOfficeTime(clock.dataset.zone, local);
         const holiday = holidayOn(clock.dataset.zone, local.day);
-        const shift = Math.round((Date.parse(local.day) - Date.parse(home.day)) / 86400000);
+        const shift = Math.round((Date.parse(local.day) - Date.parse(home.day)) / DAY);
         clock.querySelector('time').textContent = local.time;
         clock.querySelector('small').textContent = shift ? (shift > 0 ? '+1 día' : '−1 día') : '';
         clock.classList.toggle('open', open);
@@ -1099,29 +1143,48 @@
     const countryOf = zone => zone === HOME ? 'España'
       : clocks.find(clock => clock.dataset.zone === zone).querySelector('span').textContent;
 
-    // "Festivo en España e Italia (Reyes)", según el día que sea en cada país
-    function showHolidays(date) {
+    // "España e Italia (Reyes)", según el día que sea en cada país
+    function holidayText(dayIn) {
       const byName = {};
       for (const zone of zones) {
-        const name = holidayOn(zone, partsIn(zone, date).day);
+        const name = holidayOn(zone, dayIn(zone));
         if (name) (byName[name] ||= []).push(countryOf(zone));
         if (zone !== HOME || name) continue;
         for (const city in LOCAL_HOLIDAYS) {
-          const local = holidayOn(city, partsIn(HOME, date).day);
+          const local = holidayOn(city, dayIn(HOME));
           if (local) (byName[local] ||= []).push(city);
         }
       }
-      const text = Object.entries(byName)
-        .map(([name, countries]) => `${joinNames(countries)} (${name})`).join(' · ');
-      const line = text && `Festivo en ${text}`;
-      if ($('holidays').textContent !== line) $('holidays').textContent = line;
+      return Object.entries(byName).map(([name, places]) =>
+        `${places.length === zones.length ? 'todos los países' : joinNames(places)} (${name})`).join(' · ');
+    }
+
+    // Festivos del día que muestran los relojes y, sin planificar, los de los 7 días siguientes
+    function showHolidays(date) {
+      const key = zones.map(zone => partsIn(zone, date).day).join() + planning;
+      if (showHolidays.key === key) return;
+      showHolidays.key = key;
+
+      const today = holidayText(zone => partsIn(zone, date).day);
+      $('holidays').textContent = today && `Festivo ${planning ? '' : 'hoy '}en ${today}`;
+
+      const start = Date.parse(partsIn(HOME, date).day);
+      const coming = [];
+      for (let i = 1; i <= 7 && !planning; i++) {
+        const ms = start + i * DAY;
+        const text = weekdayOf(ms) % 6 && holidayText(() => isoDay(ms));
+        const name = i === 1 ? 'mañana'
+          : new Date(ms).toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric' }).replace(',', '');
+        if (text) coming.push(`${name} en ${text}`);
+      }
+      $('upcoming').textContent = coming.length ? `Próximos festivos: ${coming.join('; ')}` : '';
     }
 
     // "Miércoles, 13 de enero, 15:00 Barcelona, Francia, Italia y Polonia · 14:00 Portugal · ..."
     function meetingText(date) {
       const home = partsIn(HOME, date);
       const groups = {};
-      for (const zone of zones) {
+      for (const zone of participants()) {
         const local = partsIn(zone, date);
         const shift = Math.round((Date.parse(local.day) - Date.parse(home.day)) / DAY);
         const label = local.time + (shift ? ` (${shift > 0 ? '+' : '−'}1 día)` : '');
@@ -1147,27 +1210,127 @@
       copyMeeting.timer = setTimeout(() => { button.textContent = 'Copiar hora'; }, 2000);
     }
 
+    // Barcelona participa siempre; se guardan los países que no
+    const NOT_INVITED = 'planWithout';
+    const notInvited = new Set((localStorage.getItem(NOT_INVITED) || '').split(',').filter(Boolean));
+    const participants = () => zones.filter(zone => !notInvited.has(zone));
+
+    function drawParticipants() {
+      const buttons = zones.slice(1).map(zone => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = countryOf(zone);
+        button.setAttribute('aria-pressed', !notInvited.has(zone));
+        button.onclick = () => {
+          if (!notInvited.delete(zone)) notInvited.add(zone);
+          button.setAttribute('aria-pressed', !notInvited.has(zone));
+          participantsChanged();
+        };
+        return button;
+      });
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'link';
+      all.id = 'planAll';
+      all.onclick = () => {
+        const invite = notInvited.size > 0;
+        notInvited.clear();
+        if (!invite) zones.slice(1).forEach(zone => notInvited.add(zone));
+        buttons.forEach(button => button.setAttribute('aria-pressed', invite));
+        participantsChanged();
+      };
+      $('planWith').append(...buttons, all);
+      participantsChanged();
+    }
+
+    function participantsChanged() {
+      $('planAll').textContent = notInvited.size ? 'Todos' : 'Ninguno';
+      if (notInvited.size) localStorage.setItem(NOT_INVITED, [...notInvited].join());
+      else localStorage.removeItem(NOT_INVITED);
+      if (planning) planChanged();
+    }
+
     function officesOpen(date) {
-      return zones.filter(zone => isOfficeTime(zone, partsIn(zone, date))).length;
+      return participants().filter(zone => isOfficeTime(zone, partsIn(zone, date))).length;
     }
 
     function updatePlan() {
       const date = plannedDate();
       const { time } = partsIn(HOME, date);
-      const open = officesOpen(date);
+      const text = `${officesOpen(date)} de ${participants().length} oficinas en horario`;
       $('planResult').textContent = time;
-      $('planTime').setAttribute('aria-valuetext', `${time} en Barcelona, ${open} de ${zones.length} oficinas en horario`);
-      $('planOpen').textContent = `${open} de ${zones.length} oficinas en horario`;
+      $('planTime').setAttribute('aria-valuetext', `${time} en Barcelona, ${text}`);
+      $('planOpen').textContent = text;
       showClocks(date);
+    }
+
+    // Entre las 7 y las 21 h de Barcelona, la hora con más oficinas abiertas durante una hora
+    // de reunión. Si empatan, la que menos molesta a quien queda fuera
+    // y, después, la más centrada en la jornada de todos
+    let bestSlot = null;
+    function findBestTime() {
+      const day = $('planDay').value;
+      const now = new Date();
+      let best = null;
+      for (let slot = 14; slot <= 42; slot++) {
+        const date = homeInstant(day, slot * 30);
+        if (date < now && day === partsIn(HOME, now).day) continue;
+        const end = homeInstant(day, slot * 30 + 30);
+        const option = { slot, date, open: 0, away: 0, off: 0 };
+        for (const zone of participants()) {
+          const local = partsIn(zone, date);
+          if (isOfficeTime(zone, local)) option.open += isOfficeTime(zone, partsIn(zone, end)) ? 1 : 0.5;
+          const hour = local.hour + local.time.slice(3) / 60;
+          // Horas que faltan para la jornada (9 a 18) o que han pasado desde ella
+          if (hour < 9 || hour >= 18) option.away += Math.min((9 - hour + 24) % 24, (hour - 17.5 + 24) % 24);
+          option.off += Math.abs(hour - 13.5);
+        }
+        if (!best || option.open - best.open > 0 || option.open === best.open &&
+            (option.away < best.away || option.away === best.away && option.off < best.off)) best = option;
+      }
+      return best;
+    }
+
+    function showBestTime() {
+      const best = findBestTime();
+      bestSlot = best && best.open ? best.slot : null;
+      $('planBest').hidden = bestSlot === null;
+      if (bestSlot === null) {
+        $('planBestNote').textContent = $('planDay').value === partsIn(HOME, new Date()).day
+          ? 'Hoy ya no queda ninguna oficina en horario.' : 'Ese día no hay ninguna oficina en horario.';
+        return;
+      }
+      const invited = participants();
+      const out = invited.map(zone => ({ zone, local: partsIn(zone, best.date) }))
+        .filter(({ zone, local }) => !isOfficeTime(zone, local));
+      $('planBest').textContent = `Mejor hora: ${partsIn(HOME, best.date).time}`;
+      $('planBestNote').textContent = out.length
+        ? `Fuera de horario: ${out.map(({ zone, local }) => {
+          const holiday = holidayOn(zone, local.day) || (zone === HOME && holidayOn('Barcelona', local.day));
+          return `${zone === HOME ? 'Barcelona' : countryOf(zone)} (${holiday ? 'festivo' : local.time})`;
+        }).join(', ')}`
+        : invited.length > 1 ? 'Todos en horario' : '';
+    }
+
+    function useBestTime() {
+      $('planTime').value = bestSlot;
+      updatePlan();
     }
 
     // Cuanto más verde, más oficinas en horario a esa hora
     function drawPlanBar() {
+      const total = participants().length;
       $('planBar').replaceChildren(...Array.from({ length: 48 }, (_, slot) => {
         const mark = document.createElement('i');
-        mark.style.opacity = officesOpen(homeInstant($('planDay').value, slot * 30)) / zones.length;
+        mark.style.opacity = officesOpen(homeInstant($('planDay').value, slot * 30)) / total;
         return mark;
       }));
+    }
+
+    function planChanged() {
+      drawPlanBar();
+      showBestTime();
+      updatePlan();
     }
 
     function togglePlanner() {
@@ -1180,8 +1343,7 @@
         const [hours, minutes] = now.time.split(':').map(Number);
         $('planDay').value = now.day;
         $('planTime').value = Math.min(47, Math.ceil((hours * 60 + minutes) / 30));
-        drawPlanBar();
-        updatePlan();
+        planChanged();
         $('planTime').focus();
       } else {
         showClocks(new Date());
@@ -1191,25 +1353,32 @@
     $('planTime').addEventListener('input', updatePlan);
     $('planDay').addEventListener('change', () => {
       if (!$('planDay').value) $('planDay').value = partsIn(HOME, new Date()).day;
-      drawPlanBar();
-      updatePlan();
+      planChanged();
     });
+    drawParticipants();
 
-    function updateCountdown() {
-      const now = new Date();
-      const target = new Date();
-      target.setHours(18, 0, 0, 0);
+    // Motivo por el que no se trabaja ese día en Barcelona, o nada
+    function dayOff(day) {
+      return holidayOn(HOME, day) || holidayOn('Barcelona', day) ||
+        (weekdayOf(Date.parse(day)) % 6 === 0 && 'Fin de semana');
+    }
 
-      // Si ya pasaron las 18:00, cuenta para mañana
-      if (now >= target) {
-        target.setDate(target.getDate() + 1);
+    // Cuenta hasta las 18:00 de Barcelona; después, hasta las del día siguiente si se trabaja
+    function updateCountdown(now = new Date()) {
+      const today = partsIn(HOME, now).day;
+      let day = today;
+      let off = dayOff(day);
+      if (!off && now >= homeInstant(day, 18 * 60)) {
+        day = isoDay(Date.parse(day) + DAY);
+        off = dayOff(day);
       }
 
-      const seconds = Math.floor((target - now) / 1000);
-      const warning = seconds < 30 * 60;
-      $('countdown').textContent =
+      const seconds = Math.floor((homeInstant(day, 18 * 60) - now) / 1000);
+      const warning = !off && seconds < 30 * 60;
+      $('countdown').textContent = off ||
         `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-      $('leave-emoji').textContent = warning ? '😰' : '😊';
+      $('leaveNote').textContent = !off ? `para las 18:00 ${warning ? '😰' : '😊'}`
+        : off === 'Fin de semana' ? 'a descansar 🎉' : `${day === today ? 'hoy' : 'mañana'} es festivo 🎉`;
       $('leave').classList.toggle('warning', warning);
     }
 
