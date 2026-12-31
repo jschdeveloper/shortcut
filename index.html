@@ -475,14 +475,11 @@
       <h2>Trabajo</h2>
       <div class="grid">
         <a class="card" target="_blank" rel="noopener" href="https://www.outlook.com" title="Correo electrónico" style="--brand: #2b88d8"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftoutlook.svg)"></span><span class="name">Outlook</span></a>
-        <a class="card" target="_blank" rel="noopener" href="https://app.travelperk.com/login" title="Viajes (antes TravelPerk)" style="--brand: #a5e635"><img class="logo" src="iconos/ic_perk.png" alt=""><span class="name">Perk</span></a>
-        <a class="card" target="_blank" rel="noopener" href="https://cloud.sophos.com/manage/self-service" title="Autoservicio de seguridad" style="--brand: #2f7df6"><span class="letter">S</span><span class="name">Sophos</span></a>
       </div>
     </section>
     <section class="group">
       <h2>Sistemas</h2>
       <div class="grid">
-        <a class="card" target="_blank" rel="noopener" href="https://app.datadoghq.eu/account/login" title="Monitorización del rendimiento" style="--brand: #7340b5"><span class="tile wide"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/datadog.svg)"></span></span><span class="name">Datadog</span></a>
       </div>
     </section>
     <section class="group">
@@ -635,7 +632,7 @@
       return node;
     }
 
-    function createIcon({ kind, icon }) {
+    function createIcon({ kind, icon, wide }) {
       if (kind === 'letter') return element('span', 'letter', icon);
       if (kind === 'pulse') return element('span', 'icon pulse');
       if (kind === 'logo') {
@@ -647,7 +644,7 @@
       const shape = element('span', 'icon');
       shape.style.setProperty('--icon', `url(${JSON.stringify(icon)})`);
       if (kind !== 'tile') return shape;
-      const tile = element('span', 'tile');
+      const tile = element('span', wide ? 'tile wide' : 'tile');
       tile.append(shape);
       return tile;
     }
