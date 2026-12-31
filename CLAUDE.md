@@ -1,0 +1,146 @@
+# CLAUDE.md — AI Assistant Guide for `shortcut`
+
+## Project Overview
+
+`shortcut` is a **single-file, static HTML browser start page** — a personal productivity dashboard that displays a grid of links to frequently visited web services. There are no build steps, no package managers, and no external dependencies beyond CDN-served icons.
+
+- **Primary file:** `index.html` (all HTML, CSS, and JS in one file)
+- **Local assets:** `iconos/` directory
+- **Deployment:** GitHub Pages (static serving of `index.html` directly)
+- **No framework, no build tool, no test suite**
+
+---
+
+## Repository Structure
+
+```
+shortcut/
+├── index.html        # Entire application (HTML + inline CSS + inline JS)
+├── iconos/           # Local icons (only ic_cegid.png and ic_perk.png are in use)
+├── .gitignore        # Keeps accesos-empresa.json out
+├── shorcut.png       # Project screenshot (used in README)
+└── README.md         # Minimal project description
+```
+
+---
+
+## Architecture: `index.html`
+
+### CSS
+- One inline `<style>` block in `<head>`
+- Theming uses CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--card-size`...)
+- Dark theme is the default; light theme is `data-theme="light"` on `<html>`
+- Breakpoints: `1240px` (clocks in two rows), `900px` (stacked header), `480px` (phone)
+
+### HTML
+- `<header>`: Barcelona time and date, search box, countdown to 18:00, size and theme buttons, and a row of 8 clocks ordered west to east. Each clock declares its time zone in `data-zone`; the green dot means office hours there (Mon-Fri, 9 to 18)
+- `<main>`: one `<section class="group">` per group (Trabajo, Sistemas, Datos e IA, Personal)
+
+### JavaScript
+
+| Function | Purpose |
+|---|---|
+| `toggleTheme()` | Switches dark/light, persists to `localStorage` |
+| `adjustCardSize(change)` | Resizes cards ±10px (clamped 60-180px), persists to `localStorage` |
+| `updateTimes()` | Updates the date and all clocks every second |
+| `updateCountdown()` | Countdown to 18:00, warning style under 30 min |
+| `filterCards()` | Filters by name, title and URL, and marks the card that Enter opens |
+| `clearSearch()` | Empties the search box and shows all cards |
+| `showCompanyLinks()` | Draws the imported company cards |
+| `removeCompanyLinks()` | Deletes them from this browser |
+
+**State persistence:** `localStorage` stores `theme`, `cardSize` and `companyLinks`.
+
+**Keyboard:** typing anywhere or `Ctrl+Space` focuses the search, `Enter` opens the marked card, `Esc` clears.
+
+---
+
+## Shortcut Cards
+
+Each card is an `<a>` inside the `.grid` of its group:
+
+```html
+<a class="card" target="_blank" rel="noopener" href="https://example.com" title="Description" style="--brand: #2684ff"><span class="icon" style="--icon: url(icon-url.svg)"></span><span class="name">Name</span></a>
+```
+
+The icon can be:
+- `<span class="icon">`: single-color SVG painted with `--brand` (simple-icons on jsDelivr)
+- `<span class="tile"><span class="icon">`: white icon on a `--brand` square (add `wide` for detailed drawings)
+- `<img class="logo">`: image file from `iconos/`
+- `<span class="letter">`: initial, when there is no logo
+
+### Company links are private
+
+This repository and its page are public. **Never commit company addresses** (internal hosts, or SaaS URLs with the company name). They live in `accesos-empresa.json`, a file the owner keeps outside the repository and imports with the "Importar accesos" button; the page stores it only in `localStorage`.
+
+```json
+{ "links": [ { "group": "Trabajo", "position": 0, "name": "Name", "url": "https://...", "title": "Description", "color": "#2684ff", "kind": "icon", "icon": "icon-url.svg", "tag": "PRO" } ] }
+```
+
+`kind` is `icon`, `tile`, `logo`, `letter` or `pulse`; `position` is the final place in the group; `tag` is optional.
+
+Production and staging links carry `<small class="tag pro">PRO</small>` or `<small class="tag stg">STG</small>`.
+
+---
+
+## Conventions to Follow
+
+### When Adding a New Shortcut Card
+1. Add an `<a class="card">` to the right group, following the pattern above
+2. Prefer CDN icon sources; use `iconos/` only for icons unavailable on CDN
+3. Always include `target="_blank"`, `rel="noopener"` and a meaningful `title` (the search uses it)
+4. Keep the name short (fits under a small card) and check that `--brand` is readable in both themes
+
+### When Modifying CSS
+- Use existing CSS variables; do not hardcode colors or sizes
+- New theme-dependent styles should use `var(--...)` properties
+- Add light variants under `[data-theme="light"]`
+
+### When Modifying JavaScript
+- Keep all JS in the existing `<script>` block — do not create external `.js` files
+- Use `localStorage` for any new persistent settings
+- Do not introduce framework or library dependencies
+
+### General
+- This is a **single-file application** — resist the urge to split into multiple files
+- No build step exists; changes to `index.html` are immediately deployable
+- No linter or formatter is configured; match the existing code style
+
+---
+
+## Git Workflow
+
+- **Default branch:** `master`
+- **Deployment branch:** `gh-pages` (mirrors master for GitHub Pages)
+- **Feature branches:** Use the `claude/[description]-[sessionId]` naming convention
+- **Merging:** PRs are merged into `master`, then `gh-pages` is kept in sync
+- **Commit signing:** SSH-based signing is configured
+
+```bash
+# Standard development cycle
+git checkout -b claude/feature-description-sessionId
+# ... make changes to index.html ...
+git add index.html
+git commit -m "Descriptive message"
+git push -u origin claude/feature-description-sessionId
+```
+
+---
+
+## No Build, No Tests
+
+- There is **no `npm install`**, no `package.json`, no bundler
+- There are **no tests** — validate changes by opening `index.html` in a browser
+- There is **no linter** — follow existing code style manually
+
+---
+
+## Key External Dependencies (CDN only)
+
+| Library | Version | Used For |
+|---|---|---|
+| simple-icons | v9, v13 | Brand SVG icons |
+| homarr-labs/dashboard-icons | latest | Datadog icon |
+| flagcdn.com | latest | Country flag images |
+
+No local npm packages. No lock file. No node_modules.

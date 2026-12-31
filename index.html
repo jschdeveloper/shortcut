@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shortcuts</title>
+  <script>
+    // Antes de pintar, para que no parpadee el tema ni el tamaño
+    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+    if (localStorage.getItem('cardSize')) {
+      document.documentElement.style.setProperty('--card-size', localStorage.getItem('cardSize') + 'px');
+    }
+  </script>
+  <style>
+    :root {
+      --card-size: 90px;
+      --bg: #12161c;
+      --surface: #1b2129;
+      --surface-hover: #252d38;
+      --line: #2c3541;
+      --text: #edf1f5;
+      --muted: #98a4b3;
+      --accent: #ffb454;
+      --open: #4cc38a;
+      --stg: #c98be8;
+      color-scheme: dark;
+    }
+
+    [data-theme="light"] {
+      --bg: #eef1f4;
+      --surface: #ffffff;
+      --surface-hover: #f6f8fa;
+      --line: #d6dce3;
+      --text: #18202a;
+      --muted: #566374;
+      --accent: #a85b00;
+      --open: #15803d;
+      --stg: #8a3fb0;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 24px 32px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Cabecera: hora, buscador y salida */
+    .top {
+      display: grid;
+      grid-template-columns: 1fr minmax(280px, 520px) 1fr;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .now time {
+      display: block;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .now p,
+    .leave p {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .search input {
+      width: 100%;
+      height: 48px;
+      padding: 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .search input::placeholder {
+      color: var(--muted);
+    }
+
+    .right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 24px;
+    }
+
+    .leave {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .leave strong {
+      display: block;
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .leave.warning strong {
+      color: #ff6b6b;
+    }
+
+    .controls {
+      display: flex;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .controls button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .controls button + button {
+      border-left: 1px solid var(--line);
+    }
+
+    .controls button:hover {
+      background: var(--surface-hover);
+    }
+
+    .controls button:focus-visible {
+      outline-offset: -3px;
+    }
+
+    /* Relojes, de oeste a este. El punto verde indica horario de oficina */
+    .clocks {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 20px;
+      margin: 24px 0 28px;
+      padding: 14px 0;
+      border-block: 1px solid var(--line);
+      list-style: none;
+    }
+
+    .clock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .clock img {
+      width: 20px;
+      height: 14px;
+      border-radius: 2px;
+      object-fit: cover;
+    }
+
+    .clock time {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock::after {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--line);
+    }
+
+    .clock.open time {
+      color: var(--text);
+    }
+
+    .clock.open::after {
+      background: var(--open);
+    }
+
+    /* Accesos */
+    .group {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .group h2 {
+      padding-top: 6px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(var(--card-size), 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--card-size) * 0.1);
+      height: var(--card-size);
+      padding: 6px 4px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .card:hover,
+    .card.first {
+      border-color: var(--brand);
+      background: var(--surface-hover);
+    }
+
+    .icon,
+    .letter,
+    .logo,
+    .tile {
+      width: calc(var(--card-size) * 0.34);
+      height: calc(var(--card-size) * 0.34);
+    }
+
+    .icon {
+      background: var(--brand);
+      -webkit-mask: var(--icon) center / contain no-repeat;
+      mask: var(--icon) center / contain no-repeat;
+    }
+
+    .pulse {
+      --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h4l3-8 6 16 3-8h4'/%3E%3C/svg%3E");
+    }
+
+    .letter,
+    .logo,
+    .tile {
+      display: grid;
+      place-items: center;
+      border-radius: 24%;
+    }
+
+    /* Logo blanco sobre un cuadrado del color de la marca */
+    .tile {
+      background: var(--brand);
+    }
+
+    .tile .icon {
+      width: 62%;
+      height: 62%;
+      background: #fff;
+    }
+
+    /* Para dibujos con más detalle */
+    .tile.wide .icon {
+      width: 88%;
+      height: 88%;
+    }
+
+    .letter {
+      background: var(--brand);
+      color: #fff;
+      font-size: calc(var(--card-size) * 0.2);
+      font-weight: 700;
+    }
+
+    .name {
+      max-width: 100%;
+      overflow: hidden;
+      font-size: clamp(11px, calc(var(--card-size) * 0.14), 16px);
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tag {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .tag.stg {
+      top: 4px;
+      right: 4px;
+      padding: 1px 4px;
+      border-radius: 5px;
+      background: var(--stg);
+      color: var(--bg);
+    }
+
+    .empty {
+      padding: 32px 0;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Accesos de empresa: solo se guardan en este navegador */
+    .company {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .company span:empty {
+      display: none;
+    }
+
+    .company button {
+      padding: 6px 0;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font: inherit;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Los ocho relojes ya no caben en una línea: dos filas alineadas */
+    @media (max-width: 1240px) {
+      .clocks {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 18px 16px 32px;
+      }
+
+      .top {
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+      }
+
+      .now time {
+        font-size: 34px;
+      }
+
+      .search {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .right {
+        gap: 14px;
+      }
+
+      .leave strong {
+        font-size: 18px;
+      }
+
+      .clocks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+        margin: 16px 0 20px;
+      }
+
+      .clock time {
+        margin-left: auto;
+      }
+
+      .group {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .controls .size {
+        display: none;
+      }
+
+      .controls button + button {
+        border-left: 0;
+      }
+
+      .card {
+        padding-inline: 2px;
+      }
+
+      .name {
+        font-size: 12px;
+      }
+
+      .grid {
+        gap: 8px;
+        grid-template-columns: repeat(auto-fill, minmax(min(var(--card-size), 78px), 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <div class="now">
+        <time id="now-time"></time>
+        <p><span id="now-date"></span> · Barcelona</p>
+      </div>
+      <form class="search" id="searchForm" role="search">
+        <input type="search" id="searchInput" placeholder="Escribe para buscar y pulsa Enter" aria-label="Buscar un acceso" autocomplete="off">
+      </form>
+      <div class="right">
+        <div class="leave" id="leave">
+          <strong id="countdown"></strong>
+          <p>para las 18:00 <span id="leave-emoji"></span></p>
+        </div>
+        <div class="controls">
+          <button class="size" type="button" onclick="adjustCardSize(-10)" aria-label="Accesos más pequeños" title="Más pequeños">−</button>
+          <button class="size" type="button" onclick="adjustCardSize(10)" aria-label="Accesos más grandes" title="Más grandes">+</button>
+          <button type="button" onclick="toggleTheme()" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro">◐</button>
+        </div>
+      </div>
+    </div>
+    <ul class="clocks">
+      <li class="clock" data-zone="America/Mexico_City"><img src="https://flagcdn.com/w40/mx.png" alt=""><span>México</span><time></time></li>
+      <li class="clock" data-zone="America/Santiago"><img src="https://flagcdn.com/w40/cl.png" alt=""><span>Chile</span><time></time></li>
+      <li class="clock" data-zone="America/Argentina/Buenos_Aires"><img src="https://flagcdn.com/w40/ar.png" alt=""><span>Argentina</span><time></time></li>
+      <li class="clock" data-zone="Europe/Lisbon"><img src="https://flagcdn.com/w40/pt.png" alt=""><span>Portugal</span><time></time></li>
+      <li class="clock" data-zone="Europe/Paris"><img src="https://flagcdn.com/w40/fr.png" alt=""><span>Francia</span><time></time></li>
+      <li class="clock" data-zone="Europe/Rome"><img src="https://flagcdn.com/w40/it.png" alt=""><span>Italia</span><time></time></li>
+      <li class="clock" data-zone="Europe/Warsaw"><img src="https://flagcdn.com/w40/pl.png" alt=""><span>Polonia</span><time></time></li>
+      <li class="clock" data-zone="Asia/Manila"><img src="https://flagcdn.com/w40/ph.png" alt=""><span>Filipinas</span><time></time></li>
+    </ul>
+  </header>
+
+  <main>
+    <section class="group">
+      <h2>Trabajo</h2>
+      <div class="grid">
+        <a class="card" target="_blank" rel="noopener" href="https://www.outlook.com" title="Correo electrónico" style="--brand: #2b88d8"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftoutlook.svg)"></span><span class="name">Outlook</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://app.travelperk.com/login" title="Viajes (antes TravelPerk)" style="--brand: #a5e635"><img class="logo" src="iconos/ic_perk.png" alt=""><span class="name">Perk</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://cloud.sophos.com/manage/self-service" title="Autoservicio de seguridad" style="--brand: #2f7df6"><span class="letter">S</span><span class="name">Sophos</span></a>
+      </div>
+    </section>
+    <section class="group">
+      <h2>Sistemas</h2>
+      <div class="grid">
+        <a class="card" target="_blank" rel="noopener" href="https://app.datadoghq.eu/account/login" title="Monitorización del rendimiento" style="--brand: #7340b5"><span class="tile wide"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/datadog.svg)"></span></span><span class="name">Datadog</span></a>
+      </div>
+    </section>
+    <section class="group">
+      <h2>Datos e IA</h2>
+      <div class="grid">
+        <a class="card" target="_blank" rel="noopener" href="https://claude.ai/" title="Asistente de IA de Anthropic" style="--brand: #d97757"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/claude.svg)"></span><span class="name">Claude</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://chat.openai.com/" title="Asistente de IA de OpenAI" style="--brand: var(--text)"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/openai.svg)"></span><span class="name">ChatGPT</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://gemini.google.com/app?hl=es-ES" title="Asistente de IA de Google" style="--brand: #6f8df7"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/googlegemini.svg)"></span><span class="name">Gemini</span></a>
+      </div>
+    </section>
+    <section class="group">
+      <h2>Personal</h2>
+      <div class="grid">
+        <a class="card" target="_blank" rel="noopener" href="https://web.whatsapp.com/" title="Mensajería" style="--brand: #25c45e"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/whatsapp.svg)"></span><span class="name">WhatsApp</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://mail.google.com/mail/u/0/#inbox" title="Correo de Google" style="--brand: #ea4335"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/gmail.svg)"></span><span class="name">Gmail</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://www.youtube.com/" title="Vídeos" style="--brand: #ff3b30"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/youtube.svg)"></span><span class="name">YouTube</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://music.youtube.com/" title="YouTube Music, música en streaming" style="--brand: #ff3b30"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/youtubemusic.svg)"></span><span class="name">YT Music</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://www.linkedin.com/" title="Red profesional" style="--brand: #2f86d6"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/linkedin.svg)"></span><span class="name">LinkedIn</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://github.com/jschdeveloper" title="Repositorio personal" style="--brand: var(--text)"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/github.svg)"></span><span class="name">GitHub</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://www.instagram.com/" title="Red social" style="--brand: #ee4c7d"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/instagram.svg)"></span><span class="name">Instagram</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://www.facebook.com" title="Red social" style="--brand: #2f86f6"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/facebook.svg)"></span><span class="name">Facebook</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://twitter.com/home" title="Twitter, red social" style="--brand: var(--text)"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/x.svg)"></span><span class="name">X</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://www.amazon.es/" title="Tienda online" style="--brand: #f59a1b"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/amazon.svg)"></span><span class="name">Amazon</span></a>
+        <a class="card" target="_blank" rel="noopener" href="https://onedrive.live.com/" title="Almacenamiento en la nube" style="--brand: #2b88d8"><span class="icon" style="--icon: url(https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftonedrive.svg)"></span><span class="name">OneDrive</span></a>
+      </div>
+    </section>
+    <p class="empty" id="empty" hidden></p>
+  </main>
+
+  <footer class="company">
+    <span id="companyStatus" role="status"></span>
+    <button type="button" id="companyImport" onclick="document.getElementById('companyFile').click()"></button>
+    <button type="button" id="companyRemove" onclick="removeCompanyLinks()">Quitar</button>
+    <input type="file" id="companyFile" accept=".json,application/json" hidden>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const input = document.getElementById('searchInput');
+    let cards = [];
+    const pad = n => String(n).padStart(2, '0');
+
+    function toggleTheme() {
+      const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = theme;
+      localStorage.setItem('theme', theme);
+    }
+
+    function adjustCardSize(change) {
+      const current = parseInt(getComputedStyle(root).getPropertyValue('--card-size'));
+      const size = Math.max(60, Math.min(180, current + change));
+      root.style.setProperty('--card-size', `${size}px`);
+      localStorage.setItem('cardSize', size);
+    }
+
+    function timeIn(timeZone, date) {
+      return date.toLocaleTimeString('es-ES', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    }
+
+    function updateTimes() {
+      const now = new Date();
+      document.getElementById('now-time').textContent = timeIn('Europe/Madrid', now);
+      document.getElementById('now-date').textContent =
+        now.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' });
+
+      document.querySelectorAll('.clock').forEach(clock => {
+        const timeZone = clock.dataset.zone;
+        const time = timeIn(timeZone, now);
+        const day = now.toLocaleDateString('en-US', { timeZone, weekday: 'short' });
+        const hour = parseInt(time);
+        const open = !['Sat', 'Sun'].includes(day) && hour >= 9 && hour < 18;
+        clock.querySelector('time').textContent = time;
+        clock.classList.toggle('open', open);
+        clock.title = open ? 'En horario de oficina (9 a 18 h)' : 'Fuera de horario de oficina';
+      });
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const target = new Date();
+      target.setHours(18, 0, 0, 0);
+
+      // Si ya pasaron las 18:00, cuenta para mañana
+      if (now >= target) {
+        target.setDate(target.getDate() + 1);
+      }
+
+      const seconds = Math.floor((target - now) / 1000);
+      const warning = seconds < 30 * 60;
+      document.getElementById('countdown').textContent =
+        `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+      document.getElementById('leave-emoji').textContent = warning ? '😰' : '😊';
+      document.getElementById('leave').classList.toggle('warning', warning);
+    }
+
+    function tick() {
+      updateTimes();
+      updateCountdown();
+    }
+
+    tick();
+    setInterval(tick, 1000);
+
+    // Buscador: ignora tildes y mayúsculas, y marca el acceso que abrirá Enter
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+    function filterCards() {
+      const words = normalize(input.value).split(/\s+/).filter(Boolean);
+      let first = null;
+
+      cards.forEach(card => {
+        const text = normalize(`${card.textContent} ${card.title} ${card.href}`);
+        const match = words.every(word => text.includes(word));
+        card.hidden = !match;
+        card.classList.remove('first');
+        if (match && words.length && !first) first = card;
+      });
+
+      // Mejor el que empieza por lo escrito que el que solo lo contiene
+      if (words.length) {
+        first = cards.find(card => !card.hidden && normalize(card.querySelector('.name').textContent).startsWith(words[0])) || first;
+      }
+      if (first) first.classList.add('first');
+
+      document.querySelectorAll('.group').forEach(group => {
+        group.hidden = !group.querySelector('.card:not([hidden])');
+      });
+
+      const empty = document.getElementById('empty');
+      empty.hidden = cards.some(card => !card.hidden);
+      empty.textContent = `No hay ningún acceso con “${input.value.trim()}”.`;
+      return first;
+    }
+
+    function clearSearch() {
+      input.value = '';
+      filterCards();
+    }
+
+    input.addEventListener('input', filterCards);
+
+    // Accesos de empresa. La página es pública y no los lleva: se importan de un
+    // archivo y se guardan solo en este navegador
+    const COMPANY_KEY = 'companyLinks';
+
+    function element(tag, className, text = '') {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function createIcon({ kind, icon }) {
+      if (kind === 'letter') return element('span', 'letter', icon);
+      if (kind === 'pulse') return element('span', 'icon pulse');
+      if (kind === 'logo') {
+        const logo = element('img', 'logo');
+        logo.src = icon;
+        logo.alt = '';
+        return logo;
+      }
+      const shape = element('span', 'icon');
+      shape.style.setProperty('--icon', `url(${JSON.stringify(icon)})`);
+      if (kind !== 'tile') return shape;
+      const tile = element('span', 'tile');
+      tile.append(shape);
+      return tile;
+    }
+
+    function createCard(link) {
+      const card = element('a', 'card company-card');
+      card.href = link.url;
+      card.target = '_blank';
+      card.rel = 'noopener';
+      card.title = link.title || '';
+      card.style.setProperty('--brand', link.color);
+      card.append(createIcon(link), element('span', 'name', link.name));
+      if (link.tag) card.append(element('small', `tag ${link.tag.toLowerCase()}`, link.tag));
+      return card;
+    }
+
+    function parseCompanyLinks(text) {
+      const { links } = JSON.parse(text);
+      const valid = Array.isArray(links) && links.length &&
+        links.every(link => link.group && link.name && /^https?:\/\//.test(link.url));
+      if (!valid) throw new Error('Formato no válido');
+      return links;
+    }
+
+    function showCompanyLinks() {
+      document.querySelectorAll('.company-card').forEach(card => card.remove());
+      const saved = localStorage.getItem(COMPANY_KEY);
+      const links = saved ? parseCompanyLinks(saved) : [];
+
+      links.forEach(link => {
+        const group = [...document.querySelectorAll('.group')].find(item => item.querySelector('h2').textContent === link.group);
+        const grid = group && group.querySelector('.grid');
+        if (grid) grid.insertBefore(createCard(link), grid.children[link.position] || null);
+      });
+
+      cards = [...document.querySelectorAll('.card')];
+      document.getElementById('companyStatus').textContent = links.length
+        ? `${links.length} accesos de empresa, guardados solo en este navegador.` : '';
+      document.getElementById('companyImport').textContent = links.length ? 'Actualizar' : 'Importar accesos';
+      document.getElementById('companyRemove').hidden = !links.length;
+      filterCards();
+    }
+
+    function removeCompanyLinks() {
+      if (confirm('¿Quitar los accesos de empresa de este navegador? Podrás volver a importarlos con el archivo.')) {
+        localStorage.removeItem(COMPANY_KEY);
+        showCompanyLinks();
+      }
+    }
+
+    document.getElementById('companyFile').addEventListener('change', async event => {
+      const [file] = event.target.files;
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        parseCompanyLinks(text);
+        localStorage.setItem(COMPANY_KEY, text);
+        showCompanyLinks();
+      } catch {
+        document.getElementById('companyStatus').textContent = 'Ese archivo no es válido. Elige accesos-empresa.json.';
+      }
+    });
+
+    try {
+      showCompanyLinks();
+    } catch {
+      // Datos guardados dañados: se descartan para que la página siga funcionando
+      localStorage.removeItem(COMPANY_KEY);
+      showCompanyLinks();
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const first = filterCards();
+      if (first) {
+        window.open(first.href, '_blank', 'noopener');
+        clearSearch();
+      }
+    });
+
+    // Ctrl + Espacio, o empezar a escribir, lleva al buscador. Esc lo limpia
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey && event.code === 'Space') {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      } else if (event.key === 'Escape') {
+        clearSearch();
+      } else if (/^[\p{L}\p{N}]$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
