@@ -55,9 +55,9 @@
 
     body {
       min-height: 100vh;
-      max-width: 1500px;
+      max-width: 1720px;
       margin: 0 auto;
-      padding: 24px 32px 40px;
+      padding: 14px 32px 16px;
       background: var(--bg);
       color: var(--text);
       font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -71,7 +71,7 @@
     /* Cabecera: hora, buscador y salida */
     .top {
       display: grid;
-      grid-template-columns: 1fr minmax(280px, 520px) 1fr;
+      grid-template-columns: 1fr minmax(280px, 440px) 1fr;
       align-items: center;
       gap: 32px;
     }
@@ -94,8 +94,8 @@
 
     .search input {
       width: 100%;
-      height: 48px;
-      padding: 0 18px;
+      height: 40px;
+      padding: 0 16px;
       border: 1px solid var(--line);
       border-radius: 12px;
       background: var(--surface);
@@ -169,8 +169,8 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px 20px;
-      margin: 24px 0 28px;
-      padding: 14px 0;
+      margin: 12px 0 10px;
+      padding: 8px 0;
       border-block: 1px solid var(--line);
       list-style: none;
     }
@@ -227,11 +227,11 @@
     main {
       display: flex;
       flex-wrap: wrap;
-      gap: 24px 40px;
+      gap: 16px 40px;
     }
 
     .group h2 {
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       color: var(--muted);
       font-size: 15px;
       font-weight: 600;
@@ -255,7 +255,7 @@
       align-items: center;
       justify-content: center;
       gap: calc(var(--card-size) * 0.1);
-      height: var(--card-size);
+      height: max(60px, var(--card-size) * 0.9);
       padding: 6px 4px;
       border: 1px solid transparent;
       border-radius: 12px;
@@ -370,7 +370,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px 16px;
-      margin-top: 32px;
+      margin-top: 14px;
       color: var(--muted);
       font-size: 14px;
     }
@@ -384,8 +384,8 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px 28px;
-      margin-bottom: 24px;
+      gap: 6px 28px;
+      margin-bottom: 12px;
       color: var(--muted);
       font-size: 14px;
     }
@@ -505,7 +505,7 @@
     }
 
     .add {
-      height: var(--card-size);
+      height: max(60px, var(--card-size) * 0.9);
       border: 1px dashed var(--line);
       border-radius: 12px;
       background: none;
@@ -644,12 +644,27 @@
     }
 
     /* Los ocho relojes ya no caben en una línea: dos filas alineadas */
-    @media (max-width: 1240px) {
-      .plan {
-        flex-direction: column;
-        align-items: stretch;
+    /* En pantallas anchas, la cabecera cabe en una sola línea */
+    @media (min-width: 1241px) {
+      .now,
+      .leave {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        white-space: nowrap;
       }
 
+      .now time {
+        font-size: 32px;
+      }
+
+      .now p,
+      .leave p {
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 1240px) {
       .planner {
         width: 100%;
       }

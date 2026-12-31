@@ -31,7 +31,8 @@ shortcut/
 - One inline `<style>` block in `<head>`
 - Theming uses CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--card-size`...)
 - Dark theme is the default; light theme is `data-theme="light"` on `<html>`
-- Breakpoints: `1240px` (clocks in two rows), `900px` (stacked header), `480px` (phone)
+- Everything should fit without scrolling at 1440 × 765 with 100px cards and the planner closed: keep the header compact
+- Breakpoints: `1240px` (above it, the header is a single line; below, clocks in two rows), `900px` (stacked header), `480px` (phone)
 
 ### HTML
 - `<header>`: Barcelona time and date, search box, countdown to 18:00, size and theme buttons, and a row of 8 clocks ordered west to east. Each clock declares its time zone in `data-zone`; the green dot means office hours there (Mon-Fri, 9 to 18) and the orange one a holiday. The meeting planner and the holiday notice go below
